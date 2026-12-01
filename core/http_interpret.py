@@ -6,6 +6,8 @@ The API key is used only to redact it from a server message.
 
 import json
 
+from .notices import connection_timeout_message
+
 _SECRET_MIN_LENGTH = 8
 
 
@@ -100,7 +102,7 @@ def _parse_success(body: str) -> tuple[bool, str, list[str]]:
 
 def _transport_message(transport: str) -> str:
     messages = {
-        "timeout": "زمان اتصال تمام شد. نشانی را بررسی کنید یا کمی بعد دوباره تلاش کنید.",
+        "timeout": connection_timeout_message(),
         "refused": "سرور اتصال را نپذیرفت. سرویس را روشن کنید و نشانی را بررسی کنید.",
         "dns": "میزبان پیدا نشد. نشانی پایه را بررسی کنید.",
         "ssl": "گواهی SSL تأیید نشد. بررسی گواهی در QGIS خاموش نمی‌شود.",

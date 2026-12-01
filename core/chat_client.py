@@ -7,15 +7,16 @@ import json
 from urllib.parse import urlparse
 
 from qgis.core import Qgis, QgsMessageLog, QgsNetworkAccessManager
-from qgis.PyQt.QtCore import QByteArray, QObject, QUrl, pyqtSignal
+from qgis.PyQt.QtCore import QByteArray, QObject, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
 from .connection_test import _reply_error, _status_code, _transport_token
+from .notices import GENERATION_TIMEOUT_S, generation_timeout_message
 from .reply_text import interpret_chat_http
 from .urls import models_endpoint, validate_base_url
 
 LOG_TAG = "Geo Assistant"
-_TIMEOUT_MS = 90000
+_TIMEOUT_MS = GENERATION_TIMEOUT_S * 1000
 
 CODE_SYSTEM = (
     "You write PyQGIS for the QGIS Python console. "
@@ -34,11 +35,15 @@ class ChatClient(QObject):
     """POST one non-streaming chat completion and return its text."""
 
     finished = pyqtSignal(bool, str, str)
+    progressed = pyqtSignal(float, str)
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._reply: QNetworkReply | None = None
         self._api_key = ""
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.timeout.connect(self._on_timeout)
 
     def start(
         self, base_url: str, api_key: str, model: str, user_text: str, system_text: str
@@ -90,6 +95,9 @@ class ChatClient(QObject):
         reply = manager.post(request, QByteArray(raw))
         self._reply = reply
         reply.finished.connect(self._on_finished)
+        reply.uploadProgress.connect(self._on_upload)
+        reply.downloadProgress.connect(self._on_download)
+        self._timer.start(_TIMEOUT_MS)
         host = urlparse(endpoint).hostname or ""
         QgsMessageLog.logMessage(
             f"درخواست تولید به {host}", LOG_TAG, Qgis.MessageLevel.Info
@@ -97,23 +105,52 @@ class ChatClient(QObject):
 
     def abort(self) -> None:
         """Drop the current reply without delivering its result."""
+        self._timer.stop()
         reply = self._reply
         self._reply = None
         self._api_key = ""
         if reply is None:
             return
-        try:
-            reply.finished.disconnect(self._on_finished)
-        except TypeError:
-            pass
+        for signal, slot in (
+            (reply.finished, self._on_finished),
+            (reply.uploadProgress, self._on_upload),
+            (reply.downloadProgress, self._on_download),
+        ):
+            try:
+                signal.disconnect(slot)
+            except TypeError:
+                pass
         reply.abort()
         reply.deleteLater()
+
+    def _on_timeout(self) -> None:
+        if self._reply is None:
+            return
+        self.abort()
+        self.finished.emit(False, generation_timeout_message(), "")
+
+    def _on_upload(self, sent: int, total: int) -> None:
+        if self.sender() is not self._reply or total <= 0:
+            return
+        if sent < total:
+            self.progressed.emit(sent / total, "در حال فرستادن درخواست…")
+            return
+        self.progressed.emit(-1.0, "منتظر پاسخ مدل…")
+
+    def _on_download(self, received: int, total: int) -> None:
+        if self.sender() is not self._reply:
+            return
+        if total > 0:
+            self.progressed.emit(min(1.0, received / total), "در حال دریافت پاسخ…")
+        elif received > 0:
+            self.progressed.emit(-1.0, "در حال دریافت پاسخ…")
 
     def _finish_now(self, ok: bool, message: str, content: str) -> None:
         self._api_key = ""
         self.finished.emit(ok, message, content)
 
     def _on_finished(self) -> None:
+        self._timer.stop()
         reply = self.sender()
         if not isinstance(reply, QNetworkReply) or reply is not self._reply:
             return

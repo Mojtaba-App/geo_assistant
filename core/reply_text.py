@@ -7,6 +7,7 @@ import json
 import re
 
 from ..utils.text import first_strong_direction
+from .notices import generation_timeout_message
 
 _FENCE = re.compile(r"```([A-Za-z0-9_+-]*)[^\n]*\n?(.*?)```", re.DOTALL)
 _SECRET_MIN_LENGTH = 8
@@ -121,7 +122,7 @@ def _error_detail(body: str) -> str:
 
 def _transport_message(transport: str | None) -> str:
     messages = {
-        "timeout": "زمان تولید تمام شد. کمی بعد دوباره تلاش کنید.",
+        "timeout": generation_timeout_message(),
         "refused": "سرور اتصال را نپذیرفت. سرویس و نشانی را بررسی کنید.",
         "dns": "میزبان پیدا نشد. نشانی پایه را بررسی کنید.",
         "ssl": "گواهی SSL تأیید نشد. بررسی گواهی در QGIS خاموش نمی‌شود.",

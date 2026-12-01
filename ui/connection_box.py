@@ -27,6 +27,7 @@ from .bidi import (
     rtl_tooltip,
     set_rtl_label,
 )
+from .busy_bar import BusyBar
 from .buttons import restyle_buttons, style_button
 
 _MODEL_LIMIT = 400
@@ -43,6 +44,7 @@ class ConnectionBox(QGroupBox):
         super().__init__(title, parent)
         self.profile_id = profile_id
         self._testing = False
+        self._progress_label = ""
         self.setObjectName(f"connectionBox_{profile_id}")
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -134,11 +136,14 @@ class ConnectionBox(QGroupBox):
         layout = QVBoxLayout(self)
         layout.addLayout(form)
         layout.addWidget(self.hint)
+        self.progress = BusyBar()
         layout.addLayout(buttons)
+        layout.addWidget(self.progress)
         layout.addWidget(self.result)
 
         self._tester = ConnectionTester(self)
         self._tester.finished.connect(self._on_test_finished)
+        self._tester.progressed.connect(self._on_progress)
 
     def save(self) -> None:
         """Validate and store this tab's connection."""
@@ -206,12 +211,23 @@ class ConnectionBox(QGroupBox):
             text = f"{message} {_MODEL_LIMIT} مدل اول در فهرست گذاشته شد."
         self._show(text)
 
+    def _on_progress(self, ratio: float, label: str) -> None:
+        self.progress.set_ratio(ratio)
+        if label and label != self._progress_label:
+            self._progress_label = label
+            self._show(label)
+
     def _set_busy(self, busy: bool) -> None:
         self._testing = busy
         self.test_button.setText("لغو" if busy else "تست اتصال")
         style_button(self.test_button, "cancel" if busy else "test")
         for widget in (self.base_url, self.api_key, self.model, self.save_button):
             widget.setEnabled(not busy)
+        if busy:
+            self._progress_label = "در حال اتصال…"
+            self.progress.start()
+        else:
+            self.progress.stop()
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)

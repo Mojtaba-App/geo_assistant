@@ -1,6 +1,7 @@
 """Pure tests for parsing, scanning, URLs, and text direction."""
 
 from geo_assistant.core.code_scan import scan_code
+from geo_assistant.core.http_interpret import interpret_models_http
 from geo_assistant.core.reply_text import (
     expression_from_reply,
     interpret_chat_http,
@@ -55,6 +56,22 @@ def test_chat_redacts_key_and_rejects_html() -> None:
     ok, message, content = interpret_chat_http(200, "<html>login</html>", None, "")
     assert not ok
     assert content == ""
+
+
+def test_timeout_messages_name_the_limit_and_vpn() -> None:
+    ok, message, models = interpret_models_http(None, "", "timeout", "")
+    assert not ok
+    assert models == []
+    assert "۲۰" in message
+    assert "VPN" in message
+    ok, message, content = interpret_chat_http(None, "", "timeout", "")
+    assert not ok
+    assert content == ""
+    assert "۹۰" in message
+    assert "VPN" in message
+    _ok, canceled, _models = interpret_models_http(None, "", "canceled", "")
+    assert "لغو" in canceled
+    assert "VPN" not in canceled
 
 
 def test_code_scan_flags_risk_and_accepts_plain_pyqgis() -> None:

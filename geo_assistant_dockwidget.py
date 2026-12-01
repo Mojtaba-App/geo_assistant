@@ -34,8 +34,10 @@ from .ui.bidi import (
     rtl_tooltip,
     set_rtl_label,
 )
+from .ui.busy_bar import BusyBar
 from .ui.buttons import restyle_buttons, style_button
 from .ui.connection_box import ConnectionBox
+from .ui.prompt_edit import PromptEdit
 
 
 class AssistantTab(QWidget):
@@ -69,8 +71,7 @@ class AssistantTab(QWidget):
             self._sync_layer_direction(self.layer_combo.currentText())
             layout.addWidget(self.layer_combo)
 
-        self.prompt = QPlainTextEdit()
-        self.prompt.setPlaceholderText(hint)
+        self.prompt = PromptEdit(hint)
         self.prompt.setMinimumHeight(64)
         bind_direction(self.prompt, "rtl", top=True, rtl_if_present=True)
 
@@ -134,6 +135,7 @@ class GeoAssistantDockWidget(QDockWidget):
         unlock_secrets_if_needed()
         self._generating = False
         self._busy_tab: AssistantTab | None = None
+        self._progress_label = ""
 
         body = QWidget()
         body.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -171,6 +173,9 @@ class GeoAssistantDockWidget(QDockWidget):
         self.tabs.setTabToolTip(1, rtl_tooltip("تولید عبارت QGIS با مدل همین تب"))
         layout.addWidget(self.tabs, 1)
 
+        self.progress = BusyBar()
+        layout.addWidget(self.progress)
+
         self.status = QLabel("آماده")
         self.status.setWordWrap(True)
         self.set_status("آماده")
@@ -196,6 +201,7 @@ class GeoAssistantDockWidget(QDockWidget):
 
         self._chat = ChatClient(self)
         self._chat.finished.connect(self._on_chat_finished)
+        self._chat.progressed.connect(self._on_chat_progress)
 
         cancel = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
         cancel.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -359,12 +365,23 @@ class GeoAssistantDockWidget(QDockWidget):
         self._set_generate_busy(False)
         self.set_status("تولید لغو شد.")
 
+    def _on_chat_progress(self, ratio: float, label: str) -> None:
+        self.progress.set_ratio(ratio)
+        if label and label != self._progress_label:
+            self._progress_label = label
+            self.set_status(label)
+
     def _set_generate_busy(self, busy: bool) -> None:
         for tab in (self.code_tab, self.expression_tab):
             tab.generate_button.setText("لغو" if busy else "تولید")
             style_button(tab.generate_button, "cancel" if busy else "generate")
             tab.action_button.setEnabled(not busy)
             tab.generate_button.setEnabled(True)
+        if busy:
+            self._progress_label = "در حال تولید…"
+            self.progress.start()
+        else:
+            self.progress.stop()
 
     def _current_tab(self) -> AssistantTab:
         widget = self.tabs.currentWidget()
