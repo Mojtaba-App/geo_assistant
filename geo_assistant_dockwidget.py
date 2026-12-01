@@ -10,6 +10,7 @@ from qgis.PyQt.QtWidgets import (
     QDialog,
     QDockWidget,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QMenu,
     QMessageBox,
@@ -30,9 +31,12 @@ from .core.chat_client import (
     ChatClient,
 )
 from .core.code_scan import scan_code
+from .core.followup import followup_note
+from .core.notices import persian_digits
 from .core.processing_catalog import (
     accept_installed,
     algorithm_catalog,
+    algorithm_label,
     open_algorithm_dialog,
 )
 from .core.processing_plan import processing_steps, render_plan
@@ -43,7 +47,12 @@ from .core.profiles import (
     unlock_secrets_if_needed,
 )
 from .core.reply_text import expression_from_reply, split_fenced
-from .core.runner import apply_subset, layer_context, run_console_code
+from .core.runner import (
+    apply_subset,
+    map_context,
+    restore_previous_subset,
+    run_console_code,
+)
 from .ui.bidi import (
     align_persian,
     apply_status_color,
@@ -72,6 +81,8 @@ class AssistantTab(QWidget):
         action_role: str,
         with_layer: bool = False,
         mono_output: bool = True,
+        examples: tuple[tuple[str, str], ...] = (),
+        undo_filter: bool = False,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -95,6 +106,18 @@ class AssistantTab(QWidget):
         self.prompt = PromptEdit(hint)
         self.prompt.setMinimumHeight(64)
         bind_direction(self.prompt, "rtl", top=True, rtl_if_present=True)
+        self.sample_buttons: list[tuple[QPushButton, str]] = []
+        if examples:
+            samples = QHBoxLayout()
+            for label, text in examples:
+                button = QPushButton(label)
+                button.setAutoDefault(False)
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                button.setToolTip(rtl_tooltip(text))
+                samples.addWidget(button)
+                self.sample_buttons.append((button, text))
+            samples.addStretch(1)
+            layout.addLayout(samples)
 
         self.output = QPlainTextEdit()
         self.output.setMinimumHeight(64)
@@ -119,16 +142,20 @@ class AssistantTab(QWidget):
 
         self.generate_button = QPushButton("تولید")
         self.action_button = QPushButton(action_text)
+        self.undo_button: QPushButton | None = None
+        if undo_filter:
+            self.undo_button = QPushButton("برگشت فیلتر")
         self.copy_button = QPushButton("کپی")
         self.clear_button = QPushButton("پاک کردن")
         self.action_role = action_role
         actions = QGridLayout()
-        styled = (
+        styled: list[tuple[QPushButton, str]] = [
             (self.generate_button, "generate"),
             (self.action_button, action_role),
-            (self.copy_button, "copy"),
-            (self.clear_button, "clear"),
-        )
+        ]
+        if self.undo_button is not None:
+            styled.append((self.undo_button, "filter"))
+        styled.extend(((self.copy_button, "copy"), (self.clear_button, "clear")))
         for index, (button, role) in enumerate(styled):
             button.setAutoDefault(False)
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -162,6 +189,8 @@ class GeoAssistantDockWidget(QDockWidget):
         self._generating = False
         self._busy_tab: AssistantTab | None = None
         self._progress_label = ""
+        self._sent_prompt: dict[str, str] = {}
+        self._failure: dict[str, str] = {}
 
         body = QWidget()
         body.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -182,6 +211,10 @@ class GeoAssistantDockWidget(QDockWidget):
             "درخواست خود را بنویسید… مثلاً: مساحت هر عارضه را محاسبه کن",
             "اجرا",
             "run",
+            examples=(
+                ("مساحت", "مساحت هر عارضه را محاسبه کن و چاپ کن"),
+                ("کپی لایه", "لایه فعال را در یک لایه حافظه موقت کپی کن"),
+            ),
         )
         self.expression_tab = AssistantTab(
             PROFILE_EXPRESSION,
@@ -190,6 +223,11 @@ class GeoAssistantDockWidget(QDockWidget):
             "اعمال فیلتر",
             "filter",
             with_layer=True,
+            examples=(
+                ("جمعیت", "عوارض با جمعیت بیش از ۱۰۰۰"),
+                ("هکتار", "مساحت را به هکتار نشان بده"),
+            ),
+            undo_filter=True,
         )
         self.processing_tab = AssistantTab(
             PROFILE_PROCESSING,
@@ -199,6 +237,10 @@ class GeoAssistantDockWidget(QDockWidget):
             "toolbox",
             with_layer=True,
             mono_output=False,
+            examples=(
+                ("حریم", "دور عوارض یک حریم بساز"),
+                ("فاصله", "نقاط داخل محدوده و فاصله تا نزدیک‌ترین راه"),
+            ),
         )
 
         self.tabs = QTabWidget()
@@ -213,6 +255,7 @@ class GeoAssistantDockWidget(QDockWidget):
         layout.addWidget(self.tabs, 1)
 
         self.progress = BusyBar()
+        self.progress.elapsedSeconds.connect(self._on_elapsed)
         layout.addWidget(self.progress)
 
         self._status_plain = ""
@@ -242,6 +285,19 @@ class GeoAssistantDockWidget(QDockWidget):
                 rtl_tooltip("درخواست را با مدل همین تب می‌فرستد. میانبر Ctrl+Enter")
             )
             tab.action_button.setToolTip(rtl_tooltip(tips[tab]))
+            for button, text in tab.sample_buttons:
+                button.clicked.connect(
+                    lambda _checked=False, current=tab, sample=text: self._use_sample(
+                        current, sample
+                    )
+                )
+            if tab.undo_button is not None:
+                tab.undo_button.setToolTip(
+                    rtl_tooltip(
+                        "آخرین فیلتری که همین افزونه روی این لایه گذاشت برمی‌گردد"
+                    )
+                )
+                tab.undo_button.clicked.connect(self.undo_filter)
 
         self._chat = ChatClient(self)
         self._chat.finished.connect(self._on_chat_finished)
@@ -306,8 +362,8 @@ class GeoAssistantDockWidget(QDockWidget):
             self._cancel_generate()
             return
         tab = self._current_tab()
-        prompt = tab.prompt.toPlainText().strip()
-        if not prompt:
+        user_prompt = tab.prompt.toPlainText().strip()
+        if not user_prompt:
             self.set_status("متن درخواست را بنویسید.")
             return
         base_url = tab.connection.base_url.text().strip()
@@ -320,26 +376,36 @@ class GeoAssistantDockWidget(QDockWidget):
             self.expression_tab: EXPRESSION_SYSTEM,
             self.processing_tab: PROCESSING_SYSTEM,
         }
-        system = systems[tab]
-        if tab.layer_combo is not None:
-            prompt += layer_context(tab.layer_combo.currentLayer())
+        profile_id = tab.connection.profile_id
+        note = followup_note(
+            user_prompt,
+            self._sent_prompt.get(profile_id, ""),
+            self._failure.get(profile_id, ""),
+        )
+        prompt = user_prompt + note
+        layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
+        context = map_context(layer, include_active=tab is self.code_tab)
+        if context:
+            prompt += "\n\n" + context
         if tab is self.processing_tab:
-            catalog = algorithm_catalog()
+            catalog = algorithm_catalog(user_prompt)
             if not catalog:
                 self.set_status("Processing در این QGIS در دسترس نیست.")
                 return
-            prompt += "\n\nCatalog of installed Processing algorithms (id | name):\n"
+            prompt += "\n\nInstalled algorithms that match the request (id | name):\n"
             prompt += catalog
+        self._sent_prompt[profile_id] = user_prompt
         self._generating = True
         self._busy_tab = tab
+        self._progress_label = "در حال اصلاح با خطای قبلی…" if note else "در حال تولید…"
         self._set_generate_busy(True)
-        self.set_status("در حال تولید…", "plain")
+        self.set_status(self._progress_label, "plain")
         self._chat.start(
             base_url,
             tab.connection.api_key.text().strip(),
             model,
             prompt,
-            system,
+            systems[tab],
         )
 
     def run_action(self) -> None:
@@ -354,7 +420,32 @@ class GeoAssistantDockWidget(QDockWidget):
             return
         layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
         ok, message = apply_subset(layer, text)
-        self.set_status(message, "guide" if ok else "alert")
+        if ok:
+            self._clear_failure(tab)
+        else:
+            self._remember_failure(tab, message)
+        self.set_status(message, "ok" if ok else "alert")
+
+    def undo_filter(self) -> None:
+        """Restore the subset saved before the latest filter on the chosen layer."""
+        tab = self.expression_tab
+        layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
+        ok, message = restore_previous_subset(layer)
+        self.set_status(message, "ok" if ok else "alert")
+
+    def _use_sample(self, tab: AssistantTab, text: str) -> None:
+        if tab.prompt.toPlainText().strip():
+            self.set_status(
+                "کادر درخواست پر است. برای نمونه، اول آن را پاک کنید.", "plain"
+            )
+            return
+        tab.prompt.setPlainText(text)
+
+    def _remember_failure(self, tab: AssistantTab, failure: str) -> None:
+        self._failure[tab.connection.profile_id] = failure
+
+    def _clear_failure(self, tab: AssistantTab) -> None:
+        self._failure.pop(tab.connection.profile_id, None)
 
     def copy_output(self) -> None:
         text = self._current_tab().output.toPlainText()
@@ -387,8 +478,11 @@ class GeoAssistantDockWidget(QDockWidget):
         self._generating = False
         self._set_generate_busy(False)
         if not ok or tab is None:
+            if tab is not None and "لغو" not in message:
+                self._remember_failure(tab, message)
             self.set_status(message)
             return
+        self._clear_failure(tab)
         if tab is self.code_tab:
             code, explanation = split_fenced(content)
             tab.output.setPlainText(code)
@@ -410,12 +504,17 @@ class GeoAssistantDockWidget(QDockWidget):
             return
         warnings = scan_code(source)
         if warnings and warnings[0].startswith("خطای نحوی"):
+            self._remember_failure(self.code_tab, warnings[0])
             self.set_status(warnings[0])
             return
         if not self._confirm_run(warnings):
             self.set_status("اجرا لغو شد.")
             return
         ok, report = run_console_code(source)
+        if ok:
+            self._clear_failure(self.code_tab)
+        else:
+            self._remember_failure(self.code_tab, report)
         self._show_report(ok, report)
 
     def _confirm_run(self, warnings: list[str]) -> bool:
@@ -462,14 +561,29 @@ class GeoAssistantDockWidget(QDockWidget):
         self.progress.set_ratio(ratio)
         if label and label != self._progress_label:
             self._progress_label = label
-            self.set_status(label, "plain")
+            self._show_busy(label)
+
+    def _on_elapsed(self, _seconds: int) -> None:
+        if self._generating and self._progress_label:
+            self._show_busy(self._progress_label)
+
+    def _show_busy(self, label: str) -> None:
+        seconds = self.progress.elapsed()
+        if seconds > 0:
+            label = f"{label} ({persian_digits(seconds)} ثانیه)"
+        self.set_status(label, "plain")
 
     def _show_processing_plan(self, tab: AssistantTab, content: str) -> None:
         steps, overview = processing_steps(content)
         accepted, rejected = accept_installed(steps)
         tab.algorithm_ids = [algorithm_id for algorithm_id, _reason in accepted]
-        tab.output.setPlainText(render_plan(accepted))
+        names = {
+            algorithm_id: algorithm_label(algorithm_id)
+            for algorithm_id in tab.algorithm_ids
+        }
+        tab.output.setPlainText(render_plan(accepted, names))
         if not accepted:
+            self._remember_failure(tab, "ابزار معتبری در پاسخ مدل نبود.")
             self.set_status("ابزار معتبری در پاسخ مدل نبود. درخواست را دقیق‌تر بنویسید.")
             return
         note = (
@@ -512,7 +626,9 @@ class GeoAssistantDockWidget(QDockWidget):
         )
         label.setWordWrap(True)
         combo = QComboBox()
-        combo.addItems(algorithm_ids)
+        for algorithm_id in algorithm_ids:
+            title = algorithm_label(algorithm_id) or algorithm_id
+            combo.addItem(f"{title} — {algorithm_id}", algorithm_id)
         force_ltr(combo)
         open_button = QPushButton("باز کردن")
         cancel_button = QPushButton("انصراف")
@@ -524,7 +640,8 @@ class GeoAssistantDockWidget(QDockWidget):
         layout.addWidget(cancel_button)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return ""
-        return combo.currentText()
+        chosen = combo.currentData()
+        return chosen if isinstance(chosen, str) else ""
 
     def _all_tabs(self) -> tuple[AssistantTab, AssistantTab, AssistantTab]:
         return (self.code_tab, self.expression_tab, self.processing_tab)
@@ -536,7 +653,6 @@ class GeoAssistantDockWidget(QDockWidget):
             tab.action_button.setEnabled(not busy)
             tab.generate_button.setEnabled(True)
         if busy:
-            self._progress_label = "در حال تولید…"
             self.progress.start()
         else:
             self.progress.stop()

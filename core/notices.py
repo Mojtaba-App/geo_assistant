@@ -6,7 +6,7 @@ GENERATION_TIMEOUT_S = 90
 
 def connection_timeout_message() -> str:
     """Explain a connection test that received nothing before its limit."""
-    seconds = _persian_digits(CONNECTION_TIMEOUT_S)
+    seconds = persian_digits(CONNECTION_TIMEOUT_S)
     return (
         f"زمان اتصال تمام شد ({seconds} ثانیه پاسخی نرسید). "
         "اگر این سرویس داخلی بدون VPN باز می‌شود، QGIS را از VPN خارج کنید. "
@@ -16,7 +16,7 @@ def connection_timeout_message() -> str:
 
 def generation_timeout_message() -> str:
     """Explain a generation request that did not finish before its limit."""
-    seconds = _persian_digits(GENERATION_TIMEOUT_S)
+    seconds = persian_digits(GENERATION_TIMEOUT_S)
     return (
         f"زمان تولید تمام شد ({seconds} ثانیه پاسخ کامل نرسید). "
         "مدل داخلی گاهی کند است. اگر سرویس داخل شبکهٔ خودتان است و بدون VPN باز می‌شود، "
@@ -25,5 +25,5 @@ def generation_timeout_message() -> str:
     )
 
 
-def _persian_digits(value: int) -> str:
+def persian_digits(value: int) -> str:
     return "".join("۰۱۲۳۴۵۶۷۸۹"[int(digit)] for digit in str(value))

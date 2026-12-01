@@ -1,5 +1,7 @@
 """Connection form for one tab: its own URL, key, model, and test button."""
 
+from urllib.parse import urlparse
+
 from qgis.gui import QgsPasswordLineEdit
 from qgis.PyQt.QtCore import QEvent, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
@@ -16,11 +18,13 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..core.connection_test import ConnectionTester
+from ..core.notices import persian_digits
+from ..core.presets import LOCAL_PRESETS
 from ..core.profiles import ProfileDraft, load_profile, save_profile
 from ..core.urls import normalize_base_url, validate_base_url
 from .bidi import (
     align_persian,
-    apply_message_color,
+    apply_status_color,
     apply_widget_direction,
     bind_direction,
     force_ltr,
@@ -36,7 +40,7 @@ _MODEL_LIMIT = 400
 class ConnectionBox(QGroupBox):
     """Edit and test the model connection that belongs to one tab."""
 
-    reported = pyqtSignal(str)
+    reported = pyqtSignal(str, str)
 
     def __init__(
         self, profile_id: str, title: str, parent: QWidget | None = None
@@ -45,6 +49,9 @@ class ConnectionBox(QGroupBox):
         self.profile_id = profile_id
         self._testing = False
         self._progress_label = ""
+        self._result_plain = ""
+        self._result_tone = "plain"
+        self._collapsed = False
         self.setObjectName(f"connectionBox_{profile_id}")
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -109,14 +116,44 @@ class ConnectionBox(QGroupBox):
         self.test_button.clicked.connect(self.toggle_test)
         style_button(self.test_button, "test")
 
-        self.result = QLabel(self._initial_message(profile.key_storage))
+        self.result = QLabel()
         self.result.setObjectName(f"connectionResult_{profile_id}")
         self.result.setWordWrap(True)
         self.result.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        set_rtl_label(self.result, self.result.text(), top=True)
-        apply_message_color(self.result)
+        self._paint_result(*self._initial_result(profile.key_storage))
+
+        self._summary = QLabel()
+        self._summary.setWordWrap(True)
+        self._edit_button = QPushButton("ویرایش اتصال")
+        self._edit_button.setAutoDefault(False)
+        self._edit_button.setToolTip(
+            rtl_tooltip("نشانی، کلید و مدل دوباره نشان داده می‌شود")
+        )
+        self._edit_button.clicked.connect(lambda: self._set_collapsed(False))
+        style_button(self._edit_button, "test")
+        summary_row = QHBoxLayout()
+        summary_row.addWidget(self._summary, 1)
+        summary_row.addWidget(self._edit_button)
+        self._summary_wrap = QWidget()
+        self._summary_wrap.setLayout(summary_row)
+
+        preset_row = QHBoxLayout()
+        for name, url in LOCAL_PRESETS:
+            button = QPushButton(name)
+            button.setAutoDefault(False)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setToolTip(
+                rtl_tooltip(
+                    f"نشانی {url} در فرم گذاشته می‌شود. کلید ذخیره‌شده تا دکمهٔ ذخیره پاک نمی‌شود."
+                )
+            )
+            button.clicked.connect(
+                lambda _checked=False, preset=url: self._apply_preset(preset)
+            )
+            preset_row.addWidget(button)
+        preset_row.addStretch(1)
 
         form = QFormLayout()
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -133,17 +170,26 @@ class ConnectionBox(QGroupBox):
         buttons.addWidget(self.save_button)
         buttons.addStretch(1)
 
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(self.hint)
+        self._details = QWidget()
+        details = QVBoxLayout(self._details)
+        details.setContentsMargins(0, 0, 0, 0)
+        details.addLayout(preset_row)
+        details.addLayout(form)
+        details.addWidget(self.hint)
         self.progress = BusyBar()
-        layout.addLayout(buttons)
-        layout.addWidget(self.progress)
+        self.progress.elapsedSeconds.connect(self._on_elapsed)
+        details.addLayout(buttons)
+        details.addWidget(self.progress)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self._summary_wrap)
+        layout.addWidget(self._details)
         layout.addWidget(self.result)
 
         self._tester = ConnectionTester(self)
         self._tester.finished.connect(self._on_test_finished)
         self._tester.progressed.connect(self._on_progress)
+        self._set_collapsed(bool(profile.base_url.strip() and profile.model.strip()))
 
     def save(self) -> None:
         """Validate and store this tab's connection."""
@@ -152,7 +198,8 @@ class ConnectionBox(QGroupBox):
         if url:
             error = validate_base_url(url)
             if error:
-                self._show(error)
+                self._set_collapsed(False)
+                self._show(error, "alert")
                 return
         model = self.model.currentText().strip()
         self.model.setEditText(model)
@@ -160,7 +207,12 @@ class ConnectionBox(QGroupBox):
             ProfileDraft(self.profile_id, url, model, self.api_key.text().strip()),
             self,
         )
-        self._show(warning or "اتصال این تب ذخیره شد.")
+        if warning:
+            self._show(warning, "alert")
+            return
+        self._show("اتصال این تب ذخیره شد.", "ok")
+        if url and model:
+            self._set_collapsed(True)
 
     def toggle_test(self) -> None:
         """Start a test, or cancel the one that is already running."""
@@ -171,10 +223,13 @@ class ConnectionBox(QGroupBox):
         self.base_url.setText(url)
         error = validate_base_url(url)
         if error:
-            self._show(error)
+            self._set_collapsed(False)
+            self._show(error, "alert")
             return
+        self._set_collapsed(False)
         self._set_busy(True)
-        self._show("در حال اتصال…")
+        self._progress_label = "در حال اتصال…"
+        self._show(self._progress_label, "plain")
         self._tester.start(url, self.api_key.text().strip())
 
     def abort(self) -> None:
@@ -183,9 +238,9 @@ class ConnectionBox(QGroupBox):
         self._tester.abort()
         if was_running:
             self._set_busy(False)
-            self._show("آزمایش اتصال لغو شد.")
+            self._show("آزمایش اتصال لغو شد.", "plain")
 
-    def _on_test_finished(self, _ok: bool, message: str, model_ids: object) -> None:
+    def _on_test_finished(self, ok: bool, message: str, model_ids: object) -> None:
         self._set_busy(False)
         ids = (
             [item for item in model_ids if isinstance(item, str)]
@@ -209,13 +264,17 @@ class ConnectionBox(QGroupBox):
         text = message
         if len(ids) > _MODEL_LIMIT:
             text = f"{message} {_MODEL_LIMIT} مدل اول در فهرست گذاشته شد."
-        self._show(text)
+        self._show(text, "ok" if ok else "alert")
+        if ok and self.model.currentText().strip():
+            self._set_collapsed(True)
+        elif not ok:
+            self._set_collapsed(False)
 
     def _on_progress(self, ratio: float, label: str) -> None:
         self.progress.set_ratio(ratio)
         if label and label != self._progress_label:
             self._progress_label = label
-            self._show(label)
+            self._show(self._with_elapsed(label), "plain")
 
     def _set_busy(self, busy: bool) -> None:
         self._testing = busy
@@ -232,20 +291,57 @@ class ConnectionBox(QGroupBox):
     def changeEvent(self, event) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
-            apply_message_color(self.result)
+            self._paint_result(self._result_plain, self._result_tone)
             restyle_buttons(self)
 
-    def _show(self, text: str) -> None:
-        set_rtl_label(self.result, text, top=True)
-        apply_message_color(self.result)
-        self.reported.emit(text)
+    def _apply_preset(self, url: str) -> None:
+        self._set_collapsed(False)
+        self.base_url.setText(url)
+        self._show(
+            "نشانی محلی در فرم گذاشته شد. کلید ذخیره‌شده تا دکمهٔ ذخیره عوض نمی‌شود.",
+            "plain",
+        )
 
-    def _initial_message(self, key_storage: str) -> str:
+    def _on_elapsed(self, _seconds: int) -> None:
+        if self._testing and self._progress_label:
+            self._show(self._with_elapsed(self._progress_label), "plain")
+
+    def _with_elapsed(self, label: str) -> str:
+        seconds = self.progress.elapsed()
+        if seconds <= 0:
+            return label
+        return f"{label} ({persian_digits(seconds)} ثانیه)"
+
+    def _set_collapsed(self, collapsed: bool) -> None:
+        if self._testing:
+            collapsed = False
+        self._collapsed = collapsed
+        self._details.setVisible(not collapsed)
+        self._summary_wrap.setVisible(collapsed)
+        if collapsed:
+            set_rtl_label(self._summary, self._summary_text())
+
+    def _summary_text(self) -> str:
+        host = urlparse(self.base_url.text().strip()).hostname or "بدون میزبان"
+        model = self.model.currentText().strip() or "بدون مدل"
+        return f"{model} روی {host}"
+
+    def _show(self, text: str, tone: str = "alert") -> None:
+        self._paint_result(text, tone)
+        self.reported.emit(text, tone)
+
+    def _paint_result(self, text: str, tone: str) -> None:
+        self._result_plain = text
+        self._result_tone = tone
+        color = apply_status_color(self.result, tone)
+        set_rtl_label(self.result, text, top=True, color=color)
+
+    def _initial_result(self, key_storage: str) -> tuple[str, str]:
         if key_storage == "settings":
-            return "کلید بدون رمزنگاری در تنظیمات QGIS ذخیره شده است."
+            return "کلید بدون رمزنگاری در تنظیمات QGIS ذخیره شده است.", "alert"
         if key_storage == "auth_locked":
-            return "کلید رمزنگاری شده، اما رمز اصلی QGIS تأیید نشد."
-        return "برای آزمایش، تست اتصال را بزنید."
+            return "کلید رمزنگاری شده، اما رمز اصلی QGIS تأیید نشد.", "alert"
+        return "برای آزمایش، تست اتصال را بزنید.", "plain"
 
 
 def _persian_label(text: str) -> QLabel:

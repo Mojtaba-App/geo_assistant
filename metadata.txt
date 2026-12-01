@@ -6,20 +6,24 @@
 name=Geo Assistant
 qgisMinimumVersion=3.40
 description=Persian dock with a model connection for code, expressions, and Processing
-version=0.3
+version=0.4
 author=mojtaba abbasi
 email=seyedmojtaba.abbasi@gmail.com
 
-about=Persian dock for QGIS 3.40 or newer. The code, expression, and Processing tabs each store their own OpenAI-compatible connection. Generate asks that model for PyQGIS, a QGIS expression, or an ordered list of installed Processing tools. Run executes reviewed code after confirmation. Apply filter sets the layer subset. Open tool shows the official Processing dialog and does not run the algorithm by itself. The code scan is not a sandbox.
+about=Persian dock for QGIS 3.40 or newer. The code, expression, and Processing tabs each store their own OpenAI-compatible connection. Generate asks that model for PyQGIS, a QGIS expression, or an ordered list of installed Processing tools. Run executes reviewed code after confirmation. Apply filter sets the layer subset and can undo that one change. Open tool shows the official Processing dialog and does not run the algorithm by itself. The code scan is not a sandbox.
 
-tracker=http://localhost
-repository=http://localhost
+tracker=https://github.com/Mojtaba-App/geo_assistant/issues
+repository=https://github.com/Mojtaba-App/geo_assistant
 # End of mandatory metadata
 
 # Recommended items:
 
 hasProcessingProvider=no
-changelog=0.3
+changelog=0.4
+    Connection form collapses after a successful test or save. Ollama and LM Studio fill a local URL without clearing the stored key.
+    A repeated failed request includes that error once. Progress shows elapsed seconds. Filter undo restores one previous subset.
+    Processing suggestions use toolbox titles and a relevant installed-tool list. Success messages are green. Sample prompts fill an empty box.
+    0.3
     Processing tab suggests installed tools and their order, then opens the official dialog.
     The model guide at the bottom is blue instead of red.
     0.2
@@ -30,7 +34,7 @@ changelog=0.3
 # Tags are comma separated with spaces allowed
 tags=ai, assistant, pyqgis, expression, processing, llm, persian
 
-homepage=http://localhost
+homepage=https://github.com/Mojtaba-App/geo_assistant
 category=Plugins
 icon=icon.png
 # experimental flag

@@ -1,8 +1,9 @@
 """Animated bar for a running connection test or generation request."""
 
 import math
+import time
 
-from qgis.PyQt.QtCore import QRectF, QTimer
+from qgis.PyQt.QtCore import QRectF, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPalette
 from qgis.PyQt.QtWidgets import QSizePolicy, QWidget
 
@@ -10,10 +11,14 @@ from qgis.PyQt.QtWidgets import QSizePolicy, QWidget
 class BusyBar(QWidget):
     """Rounded bar. A known byte ratio fills from the right; otherwise it sweeps."""
 
+    elapsedSeconds = pyqtSignal(int)
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._ratio = -1.0
         self._phase = 0.0
+        self._started = 0.0
+        self._shown_seconds = 0
         self._timer = QTimer(self)
         self._timer.setInterval(32)
         self._timer.timeout.connect(self._advance)
@@ -25,6 +30,8 @@ class BusyBar(QWidget):
         """Show an indeterminate sweep."""
         self._ratio = -1.0
         self._phase = 0.0
+        self._started = time.monotonic()
+        self._shown_seconds = 0
         self.setVisible(True)
         if not self._timer.isActive():
             self._timer.start()
@@ -38,6 +45,12 @@ class BusyBar(QWidget):
             self._timer.start()
         self.update()
 
+    def elapsed(self) -> int:
+        """Whole seconds since ``start``, or zero when the bar is hidden."""
+        if not self.isVisible() or self._started <= 0:
+            return 0
+        return int(time.monotonic() - self._started)
+
     def stop(self) -> None:
         """Hide the bar and stop its animation."""
         self._timer.stop()
@@ -46,6 +59,10 @@ class BusyBar(QWidget):
 
     def _advance(self) -> None:
         self._phase = (self._phase + 0.015) % 1.0
+        whole = self.elapsed()
+        if whole != self._shown_seconds:
+            self._shown_seconds = whole
+            self.elapsedSeconds.emit(whole)
         self.update()
 
     def paintEvent(self, _event) -> None:

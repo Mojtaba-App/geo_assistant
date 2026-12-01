@@ -98,3 +98,62 @@ def test_code_scan_flags_risk_and_accepts_plain_pyqgis() -> None:
     assert any("فرمان سیستم" in item for item in risky)
     assert scan_code("layer = iface.activeLayer()\nprint(layer.name())\n") == []
     assert scan_code("def broken(:\n")[0].startswith("خطای نحوی")
+
+
+def test_local_presets_stay_on_loopback() -> None:
+    from geo_assistant.core.presets import LOCAL_PRESETS
+
+    assert [name for name, _url in LOCAL_PRESETS] == ["Ollama", "LM Studio"]
+    for _name, url in LOCAL_PRESETS:
+        assert validate_base_url(url) is None
+
+
+def test_followup_attaches_only_the_same_failed_prompt() -> None:
+    from geo_assistant.core.followup import followup_note
+
+    note = followup_note("حریم", "حریم", "AttributeError: missing")
+    assert "AttributeError" in note
+    assert followup_note("فاصله", "حریم", "AttributeError: missing") == ""
+    assert followup_note("حریم", "حریم", "   ") == ""
+    clipped = followup_note("حریم", "حریم", "x" * 2000)
+    assert clipped.endswith("…")
+    assert "x" * 1500 not in clipped
+
+
+def test_filter_history_undoes_one_level() -> None:
+    from geo_assistant.core.filter_history import FilterHistory
+
+    history = FilterHistory()
+    history.remember("roads", "old")
+    history.remember("roads", "newer")
+    assert history.undo("roads") == "newer"
+    assert history.undo("roads") is None
+    history.remember("", "ignored")
+    assert history.undo("") is None
+
+
+def test_rank_catalog_uses_the_prompt_and_does_not_invent_ids() -> None:
+    from geo_assistant.core.catalog_rank import rank_catalog
+
+    lines = [
+        "native:clip | Clip",
+        "native:buffer | Buffer",
+        "gdal:warpreproject | Warp",
+    ]
+    ranked = rank_catalog(lines, "یک حریم دور عارضه", limit=2)
+    assert ranked[0] == "native:buffer | Buffer"
+    assert all(line in lines for line in ranked)
+    invented = rank_catalog(["native:clip | Clip"], "native:buffer حریم")
+    assert invented == ["native:clip | Clip"]
+    fallback = rank_catalog(lines, "موضوعی که واژه‌اش در فهرست نیست")
+    assert fallback == ["native:clip | Clip", "native:buffer | Buffer"]
+    many = [f"native:tool{index} | Tool {index}" for index in range(20)]
+    assert len(rank_catalog(many, "موضوع ناشناس")) == 12
+
+
+def test_render_plan_shows_the_toolbox_title() -> None:
+    text = render_plan(
+        [("native:buffer", "حریم بساز")],
+        {"native:buffer": "Buffer"},
+    )
+    assert text.startswith("1. Buffer (native:buffer) — حریم بساز")

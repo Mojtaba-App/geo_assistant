@@ -35,12 +35,17 @@ def processing_steps(text: str) -> tuple[list[tuple[str, str]], str]:
     return steps, overview.strip()
 
 
-def render_plan(steps: list[tuple[str, str]]) -> str:
-    """Format accepted steps for the Persian output box."""
+def render_plan(
+    steps: list[tuple[str, str]], names: dict[str, str] | None = None
+) -> str:
+    """Format accepted steps. ``names`` maps an id to its toolbox title."""
+    labels = names or {}
     lines: list[str] = []
     for index, (algorithm_id, reason) in enumerate(steps, start=1):
+        title = labels.get(algorithm_id, "").strip()
+        head = f"{title} ({algorithm_id})" if title else algorithm_id
         if reason:
-            lines.append(f"{index}. {algorithm_id} — {reason}")
+            lines.append(f"{index}. {head} — {reason}")
         else:
-            lines.append(f"{index}. {algorithm_id}")
+            lines.append(f"{index}. {head}")
     return "\n".join(lines)

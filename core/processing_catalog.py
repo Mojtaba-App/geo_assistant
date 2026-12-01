@@ -12,17 +12,31 @@ from qgis.core import (
     QgsProcessingAlgorithm,
 )
 
+from .catalog_rank import rank_catalog
+
 LOG_TAG = "Geo Assistant"
 
-_CATALOG_LIMIT = 600
 _PROVIDER_RANK = {"native": 0, "qgis": 1, "gdal": 2, "3d": 3, "grass": 4}
 
 
-def algorithm_catalog() -> str:
-    """Return installed toolbox algorithms as ``id | name`` lines."""
-    ranked = sorted(_visible_algorithms(), key=_sort_key)
-    lines = [f"{algorithm.id()} | {algorithm.displayName()}" for algorithm in ranked]
-    return "\n".join(lines[:_CATALOG_LIMIT])
+def algorithm_catalog(prompt: str) -> str:
+    """Return installed toolbox lines that match the request."""
+    lines = [
+        f"{algorithm.id()} | {algorithm.displayName()}"
+        for algorithm in sorted(_visible_algorithms(), key=_sort_key)
+    ]
+    return "\n".join(rank_catalog(lines, prompt))
+
+
+def algorithm_label(algorithm_id: str) -> str:
+    """Return the toolbox title for an id that may be opened."""
+    registry = QgsApplication.processingRegistry()
+    if registry is None:
+        return ""
+    algorithm = registry.algorithmById(algorithm_id)
+    if algorithm is None or _blocked(algorithm):
+        return ""
+    return algorithm.displayName().strip()
 
 
 def accept_installed(

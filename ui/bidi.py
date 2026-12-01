@@ -14,6 +14,10 @@ _GUIDE_DARK = "#d7e6ff"
 _GUIDE_LIGHT = "#0c3f78"
 _GUIDE_GROUND_DARK = "#1b2838"
 _GUIDE_GROUND_LIGHT = "#e7f0fb"
+_OK_DARK = "#b9f6ca"
+_OK_LIGHT = "#0b6b3a"
+_OK_GROUND_DARK = "#143024"
+_OK_GROUND_LIGHT = "#e7f6ee"
 
 
 def force_ltr(widget: QWidget) -> None:
@@ -74,12 +78,12 @@ def apply_status_color(label: QLabel, tone: str) -> str:
     if tone == "guide":
         color = _GUIDE_DARK if dark else _GUIDE_LIGHT
         ground = _GUIDE_GROUND_DARK if dark else _GUIDE_GROUND_LIGHT
-        label.setStyleSheet(
-            "QLabel {"
-            f" color: {color}; background: {ground};"
-            " border-radius: 6px; padding: 6px 8px;"
-            "}"
-        )
+        _paint_panel(label, color, ground)
+        return color
+    if tone == "ok":
+        color = _OK_DARK if dark else _OK_LIGHT
+        ground = _OK_GROUND_DARK if dark else _OK_GROUND_LIGHT
+        _paint_panel(label, color, ground)
         return color
     if tone == "alert":
         color = _RED_DARK if dark else _RED_LIGHT
@@ -87,6 +91,15 @@ def apply_status_color(label: QLabel, tone: str) -> str:
         color = label.palette().color(QPalette.ColorRole.WindowText).name()
     label.setStyleSheet(f"color: {color}; background: transparent;")
     return color
+
+
+def _paint_panel(label: QLabel, color: str, ground: str) -> None:
+    label.setStyleSheet(
+        "QLabel {"
+        f" color: {color}; background: {ground};"
+        " border-radius: 6px; padding: 6px 8px;"
+        "}"
+    )
 
 
 def _rtl_html(text: str, color: str | None) -> str:
