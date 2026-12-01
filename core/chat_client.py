@@ -13,6 +13,7 @@ from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from .connection_test import _reply_error, _status_code, _transport_token
 from .http_interpret import redact_secret
 from .i18n import text
+from .limits import MAX_NETWORK_BODY_CHARS, chat_payload
 from .notices import GENERATION_TIMEOUT_S, generation_timeout_message
 from .reply_text import interpret_chat_http
 from .urls import models_endpoint, validate_base_url
@@ -91,14 +92,7 @@ class ChatClient(QObject):
         if manager is None:
             self._fail("chat.no_network")
             return
-        payload = {
-            "model": model.strip(),
-            "temperature": 0.2,
-            "messages": [
-                {"role": "system", "content": system_text},
-                {"role": "user", "content": user_text},
-            ],
-        }
+        payload = chat_payload(model, system_text, user_text)
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         reply = manager.post(request, QByteArray(raw))
         self._reply = reply
@@ -170,7 +164,9 @@ class ChatClient(QObject):
         self._reply = None
         status = _status_code(reply)
         transport = _transport_token(_reply_error(reply))
-        body = bytes(reply.readAll())[:1_000_000].decode("utf-8", errors="replace")
+        body = bytes(reply.readAll())[:MAX_NETWORK_BODY_CHARS].decode(
+            "utf-8", errors="replace"
+        )
         api_key = self._api_key
         self._api_key = ""
         reply.deleteLater()

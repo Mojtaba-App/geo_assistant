@@ -677,6 +677,9 @@ class GeoAssistantDockWidget(QDockWidget):
         self.show_status("status.cleared", "plain")
 
     def abort_work(self) -> None:
+        if self._running:
+            self.show_status("status.run_no_cancel", "plain")
+            return
         for tab in self._all_tabs():
             tab.abort_connection_test()
         if self._generating:
@@ -701,20 +704,27 @@ class GeoAssistantDockWidget(QDockWidget):
             self._paint_status()
             return
         self._clear_failure(tab)
+        truncated = key_for(message) == "chat.truncated"
         if tab is self.code_tab:
             code, explanation = split_fenced(content)
             tab.output.setPlainText(code)
-            if explanation:
+            if truncated:
+                self.show_status("chat.truncated", "guide")
+            elif explanation:
                 self._show_known(explanation, "guide")
             else:
                 self.show_status("status.code_ready", "guide")
             return
         if tab is self.processing_tab:
             self._show_processing_plan(tab, content)
+            if truncated:
+                self.show_status("chat.truncated", "guide")
             return
         expression, explanation = expression_from_reply(content)
         tab.output.setPlainText(expression)
-        if explanation:
+        if truncated:
+            self.show_status("chat.truncated", "guide")
+        elif explanation:
             self._show_known(explanation, "guide")
         else:
             self.show_status("status.expression_ready", "guide")

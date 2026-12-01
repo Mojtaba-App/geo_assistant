@@ -51,6 +51,14 @@ _TEXT: dict[str, tuple[str, str]] = {
         "برای سرور محلی کلید می‌تواند خالی باشد. نشانی سرورهای دیگر باید https باشد.",
         "A local server may use an empty key. Every other address must be https.",
     ),
+    "hint.cloud": (
+        "این نشانی ابری است. تولید از سهمیه یا هزینهٔ همان سرویس کم می‌کند؛ پاسخ با سقف توکن محدود می‌شود.",
+        "This is a cloud address. Generation uses that service's quota or billing; replies are capped by a token limit.",
+    ),
+    "chat.truncated": (
+        "پاسخ مدل خیلی بلند بود و کوتاه شد.",
+        "The model reply was too long and was truncated.",
+    ),
     "hint.code": (
         "درخواست خود را بنویسید… مثلاً: مساحت هر عارضه را محاسبه کن",
         "Write a request… for example: calculate each feature's area",
@@ -205,12 +213,28 @@ _TEXT: dict[str, tuple[str, str]] = {
     ),
     "dialog.run.title": ("اجرای کد", "Run code"),
     "dialog.run.body": (
-        "این کد روی همین پروژهٔ باز در QGIS اجرا می‌شود.\nبررسی افزونه فقط هشدار می‌دهد و جلوی هر خطری را نمی‌گیرد. اگر داده حساس است، روی یک کپی کار کنید.",
-        "This code will run on the open QGIS project.\nThe plugin only warns you; it does not block every risk. If the data matters, work on a copy.",
+        "این کد روی همین پروژهٔ باز و روی نخ اصلی QGIS اجرا می‌شود.",
+        "This code will run on the open project, on the QGIS main thread.",
+    ),
+    "dialog.run.risk_copy": (
+        "اگر داده مهم است، فقط روی یک کپی از لایه یا پروژه کار کنید.",
+        "If the data matters, work only on a copy of the layer or project.",
+    ),
+    "dialog.run.risk_scan": (
+        "بررسی افزونه فقط هشدار می‌دهد و جعبهٔ امن نیست؛ جلوی هر خطری را نمی‌گیرد.",
+        "The plugin only warns you. It is not a sandbox and does not block every risk.",
+    ),
+    "dialog.run.risk_cancel": (
+        "بعد از شروع اجرا، لغو یا Esc کد را متوقف نمی‌کند تا کار تمام شود.",
+        "After the run starts, Cancel or Esc cannot stop the code until it finishes.",
     ),
     "dialog.run.warnings": (
         "پیش از اجرا این نکات را ببینید:",
         "Check these points before you run:",
+    ),
+    "dialog.run.risks": (
+        "خلاصهٔ ریسک:",
+        "Risk summary:",
     ),
     "dialog.run.accept": ("اجرا کن", "Run now"),
     "dialog.result.title": ("نتیجهٔ اجرا", "Run result"),
@@ -494,8 +518,12 @@ _TEXT: dict[str, tuple[str, str]] = {
     "progress.receive": ("در حال دریافت پاسخ…", "Receiving the reply…"),
     "progress.models": ("در حال دریافت فهرست مدل‌ها…", "Receiving the model list…"),
     "progress.run": (
-        "در حال اجرای کد… تا پایان، QGIS ممکن است کمی مکث کند.",
-        "Running the code… QGIS may pause until it finishes.",
+        "در حال اجرای کد… QGIS ممکن است مکث کند. لغو وسط اجرا ممکن نیست.",
+        "Running the code… QGIS may pause. Cancel cannot stop a run in progress.",
+    ),
+    "status.run_no_cancel": (
+        "اجرا در جریان است؛ لغو وسط اجرا ممکن نیست تا کار تمام شود.",
+        "A run is in progress; Cancel cannot stop it until it finishes.",
     ),
     "progress.elapsed": ("{label} ({seconds} ثانیه)", "{label} ({seconds} s)"),
     "log.generate": ("درخواست تولید به {host}", "Generation request to {host}"),

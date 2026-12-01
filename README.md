@@ -2,7 +2,7 @@
 
 افزونهٔ دوزبانهٔ QGIS برای اتصال به سرویس سازگار با OpenAI. تب‌های **کد**، **عبارت** و **پردازش** هر کدام مدل، نشانی و کلید خودشان را دارند.
 
-نسخهٔ فعلی **0.5** است و هنوز آزمایشی است.
+نسخهٔ فعلی **0.6** است و هنوز آزمایشی است.
 
 ## این نسخه چه می‌کند
 
@@ -18,8 +18,9 @@
 - دکمه‌های Ollama و LM Studio فقط نشانی محلی را در فرم می‌گذارند. کلید ذخیره‌شده تا زدن «ذخیره» عوض نمی‌شود.
 - **تولید** درخواست را به مدل همان تب می‌فرستد. میانبر `Ctrl+Enter` همین کار را می‌کند. اگر ۹۰ ثانیه پاسخ کامل نرسد، پیام تایم‌اوت تولید نشان داده می‌شود. اگر همان متن بعد از خطا دوباره فرستاده شود، متن همان خطا یک بار به مدل داده می‌شود. درخواست دیگر، یا لغو، این یادداشت را نمی‌فرستد.
 - دکمه‌های نمونه زیر کادر درخواست، فقط وقتی آن کادر خالی است متن نمونه را می‌گذارند.
-- در تب کد، خروجی کد PyQGIS است. **اجرا** آن را فقط پس از تأیید شما روی نخ اصلی QGIS اجرا می‌کند. پیش از آن هشدار نحوی و هشدارهای ریسک را به زبان روان نشان می‌دهد. این بررسی جعبهٔ امن نیست.
-- بلافاصله بعد از تأیید اجرا، پیام «در حال اجرای کد» و نوار پیشرفت و نشانگر انتظار ماوس می‌آید. چون اجرا روی نخ اصلی است، تا پایان کار QGIS ممکن است کمی مکث کند؛ این رفتار عمدی است و محاسبه به پس‌زمینه منتقل نمی‌شود.
+- در تب کد، خروجی کد PyQGIS است. **اجرا** فقط پس از خلاصهٔ ریسک و تأیید شما روی نخ اصلی QGIS اجرا می‌شود: کار روی کپی داده، sandbox نبودن اسکن، و اینکه لغو وسط اجرا ممکن نیست. هشدار نحوی و ریسک هم نشان داده می‌شود.
+- بلافاصله بعد از تأیید اجرا، پیام «در حال اجرای کد» و نوار پیشرفت و نشانگر انتظار ماوس می‌آید. چون اجرا روی نخ اصلی است، تا پایان کار QGIS ممکن است کمی مکث کند و Cancel/Esc کد را قطع نمی‌کند.
+- برای نشانی ابری، راهنمای اتصال به سهمیه/هزینه اشاره می‌کند. درخواست تولید با سقف `max_tokens` فرستاده می‌شود و پاسخ خیلی بلند کوتاه می‌شود.
 - نتیجهٔ اجرا در پنجرهٔ بزرگ‌تر با متن monospace باز می‌شود، قابل انتخاب و کپی است. خروجی کاملاً انگلیسی چپ‌چین است. خط مخلوط فارسی و عدد/واحد، پایهٔ راست‌چین دارد و بخش‌های عدد و لاتین جداگانه چپ‌چین می‌مانند تا ترتیب به‌هم نریزد.
 - در تب عبارت، خروجی یک عبارت QGIS است. **اعمال فیلتر** آن را با `QgsExpression` بررسی می‌کند و فیلتر لایه را می‌گذارد. خروجی خالی فیلتر را برمی‌دارد. **برگشت فیلتر** فقط یک مرحله به عقب برمی‌گردد: همان فیلتری که این افزونه در همین نشست روی همان لایه گذاشته است. این حافظه با بستن QGIS از بین می‌رود. فیلتر لایه با SQL ارائه‌دهنده (مثل OGR) اعمال می‌شود؛ عبارت Field Calculator مثل `$geometry` لزوماً آنجا معتبر نیست.
 - زمینهٔ درخواست شامل سامانهٔ مختصات پروژه، تعداد لایه‌ها، تعداد عوارض انتخاب‌شده، و نام و نوع فیلد است. مقدار عوارض فرستاده نمی‌شود. تب کد لایهٔ برداری فعال را می‌فرستد. تب عبارت و پردازش فقط لایهٔ انتخاب‌شده در فهرست همان تب را می‌فرستند.
@@ -83,7 +84,15 @@
 
 ## قبل از انتشار
 
-در `metadata.txt` مقدارهای `homepage` و `repository` برابر `https://github.com/Mojtaba-App/geo_assistant` هستند و `tracker` به صفحهٔ Issues همان مخزن می‌رود.
+چک‌لیست کامل در `docs/RELEASE.md` است. زیپ تمیز:
+
+`python scripts/build_plugin_zip.py`
+
+دود تست با Python خود QGIS:
+
+`python-qgis-ltr.bat scripts\smoke_qgis.py`
+
+در `metadata.txt` مقدارهای `homepage` و `repository` برابر `https://github.com/Mojtaba-App/geo_assistant` هستند و `tracker` به صفحهٔ Issues همان مخزن می‌رود. `LICENSE` همان GPL-2.0 است.
 
 ## مجوز
 
@@ -97,7 +106,7 @@ GPL-2.0-or-later. متن سرصفحهٔ فایل‌های پایتون همین 
 
 Bilingual QGIS dock for OpenAI-compatible model connections. The **Code**, **Expression**, and **Processing** tabs each keep their own base URL, API key, and model.
 
-Version **0.5** is experimental.
+Version **0.6** is experimental.
 
 ## What this version does
 
@@ -113,8 +122,9 @@ Version **0.5** is experimental.
 - The Ollama and LM Studio buttons put a local URL in the form. They do not change a stored key until **Save** is clicked.
 - **Generate** sends the request to that tab's model. `Ctrl+Enter` does the same. Generation times out after 90 seconds. Repeating the same text after a failure sends that error to the model once. A different request, or a cancellation, does not.
 - Sample buttons fill the request box only when it is empty.
-- On the Code tab, **Run** executes the output on the QGIS main thread only after confirmation. Clearer warning and risk messages appear first. That scan is not a sandbox.
-- Right after you confirm a run, the status line shows that the code is running, the progress bar starts, and the wait cursor appears. Because execution stays on the main thread, QGIS may pause until the run finishes; that is intentional and not moved to a background thread.
+- On the Code tab, **Run** executes on the QGIS main thread only after a risk summary and confirmation: work on a copy, the scan is not a sandbox, and Cancel cannot stop a run already in progress. Syntax and risk warnings appear first.
+- Right after you confirm a run, the status line, progress bar, and wait cursor show that work started. QGIS may pause until the run finishes; Cancel or Esc cannot stop code mid-run.
+- Cloud connection hints mention quota or billing. Generation requests send a `max_tokens` cap, and oversized replies are truncated.
 - The run result opens in a larger dialog with monospace, selectable, copyable text. Pure English output stays left-aligned. Mixed Persian lines keep an RTL base, while numbers and Latin units stay left-to-right so their order does not scramble.
 - On the Expression tab, **Apply filter** checks the expression with `QgsExpression` and sets the layer filter. An empty output removes the filter. **Undo filter** restores one previous subset: the one this plugin set on that layer during this QGIS session. That memory is cleared when QGIS closes. The layer filter uses provider SQL (for example OGR); a Field Calculator expression such as `$geometry` is not necessarily valid there.
 - The request context includes the project CRS, layer count, selected-feature count, and field names and types. Feature values are never sent. The Code tab uses the active vector layer. The Expression and Processing tabs use only the layer selected in that tab.
@@ -178,7 +188,7 @@ They cover text direction, mixed-line number isolation, URLs, code scanning, and
 
 ## Before publishing
 
-`homepage` and `repository` in `metadata.txt` are `https://github.com/Mojtaba-App/geo_assistant`. `tracker` points at that repository's Issues page.
+See `docs/RELEASE.md`. Build a clean zip with `python scripts/build_plugin_zip.py`. Smoke-check under QGIS Python with `scripts/smoke_qgis.py`. `homepage` and `repository` in `metadata.txt` are `https://github.com/Mojtaba-App/geo_assistant`. `tracker` points at Issues. `LICENSE` is GPL-2.0.
 
 ## License
 

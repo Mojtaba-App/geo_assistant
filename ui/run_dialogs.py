@@ -35,7 +35,14 @@ def confirm_run(parent: QWidget | None, warnings: list[str]) -> bool:
     box.setLayoutDirection(ui_layout_direction())
     box.setTextFormat(Qt.TextFormat.PlainText)
     box.setStyleSheet(message_label_qss(box))
-    lines = [text("dialog.run.body")]
+    lines = [
+        text("dialog.run.body"),
+        "",
+        text("dialog.run.risks"),
+        f"• {text('dialog.run.risk_copy')}",
+        f"• {text('dialog.run.risk_scan')}",
+        f"• {text('dialog.run.risk_cancel')}",
+    ]
     if warnings:
         lines.append("")
         lines.append(text("dialog.run.warnings"))

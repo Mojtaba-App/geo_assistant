@@ -1,5 +1,7 @@
 """Pure tests for parsing, scanning, URLs, and text direction."""
 
+import json
+
 from geo_assistant.core.code_scan import scan_code
 from geo_assistant.core.http_interpret import interpret_models_http
 from geo_assistant.core.processing_plan import processing_steps, render_plan
@@ -187,6 +189,66 @@ def test_floating_frame_stays_above_the_taskbar() -> None:
     assert height == 720
     assert top == 0
     assert width == 400
+
+
+def test_limits_clip_and_chat_payload_sets_max_tokens() -> None:
+    from geo_assistant.core.limits import (
+        MAX_COMPLETION_TOKENS,
+        MAX_RESPONSE_CHARS,
+        chat_payload,
+        clip_assistant_text,
+    )
+
+    short, cut = clip_assistant_text("ok")
+    assert short == "ok" and not cut
+    long_text = "x" * (MAX_RESPONSE_CHARS + 25)
+    clipped, cut = clip_assistant_text(long_text)
+    assert cut and len(clipped) == MAX_RESPONSE_CHARS
+    payload = chat_payload("m", "sys", "user")
+    assert payload["max_tokens"] == MAX_COMPLETION_TOKENS
+    assert payload["model"] == "m"
+
+
+def test_truncated_reply_is_flagged() -> None:
+    from geo_assistant.core.limits import MAX_RESPONSE_CHARS
+    from geo_assistant.core.reply_text import interpret_chat_http
+
+    huge = "a" * (MAX_RESPONSE_CHARS + 10)
+    body = json.dumps({"choices": [{"message": {"content": huge}}]})
+    ok, message, content = interpret_chat_http(200, body, None, "")
+    assert ok
+    assert "کوتاه" in message
+    assert len(content) == MAX_RESPONSE_CHARS
+
+
+def test_packaging_release_checks_and_skips_caches() -> None:
+    from pathlib import Path
+
+    from geo_assistant.core.packaging import (
+        PLUGIN_FOLDER_NAME,
+        iter_plugin_files,
+        release_problems,
+        zip_member_name,
+    )
+
+    root = Path(__file__).resolve().parents[1]
+    assert release_problems(root) == []
+    files = iter_plugin_files(root)
+    relatives = [path.relative_to(root).as_posix() for path in files]
+    assert "LICENSE" in relatives
+    assert "metadata.txt" in relatives
+    assert all("__pycache__" not in item for item in relatives)
+    assert all(not item.startswith(".git/") for item in relatives)
+    assert all("/dist/" not in f"/{item}" for item in relatives)
+    assert zip_member_name(Path("LICENSE")).startswith(PLUGIN_FOLDER_NAME + "/")
+
+
+def test_run_risk_strings_mention_copy_and_no_cancel() -> None:
+    from geo_assistant.core.i18n import text
+
+    assert "کپی" in text("dialog.run.risk_copy")
+    assert "لغو" in text("dialog.run.risk_cancel")
+    assert "لغو" in text("progress.run")
 
 
 def test_language_catalog_is_complete_and_english_stays_latin() -> None:

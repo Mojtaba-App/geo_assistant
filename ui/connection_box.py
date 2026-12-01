@@ -22,7 +22,7 @@ from ..core.i18n import is_rtl, text
 from ..core.notices import persian_digits
 from ..core.presets import LOCAL_PRESETS
 from ..core.profiles import ProfileDraft, load_profile, save_profile
-from ..core.urls import normalize_base_url, validate_base_url
+from ..core.urls import is_loopback, normalize_base_url, validate_base_url
 from .bidi import (
     align_persian,
     apply_status_color,
@@ -89,6 +89,7 @@ class ConnectionBox(QGroupBox):
 
         self.hint = QLabel()
         self.hint.setWordWrap(True)
+        self.base_url.textChanged.connect(self._refresh_hint)
 
         self.save_button = QPushButton()
         self.save_button.setObjectName(f"saveConnection_{profile_id}")
@@ -310,6 +311,11 @@ class ConnectionBox(QGroupBox):
         model = self.model.currentText().strip() or text("connection.no_model")
         return text("connection.summary", model=model, host=host)
 
+    def _refresh_hint(self, *_args: object) -> None:
+        host = urlparse(normalize_base_url(self.base_url.text())).hostname or ""
+        key = "hint.cloud" if host and not is_loopback(host) else "hint.local"
+        set_rtl_label(self.hint, text(key), top=True)
+
     def is_testing(self) -> bool:
         """Return True while the connection test is running."""
         return self._testing
@@ -324,7 +330,7 @@ class ConnectionBox(QGroupBox):
         set_rtl_label(self._url_label, text("field.url"))
         set_rtl_label(self._key_label, text("field.key"))
         set_rtl_label(self._model_label, text("field.model"))
-        set_rtl_label(self.hint, text("hint.local"), top=True)
+        self._refresh_hint()
         self.base_url.setToolTip(rtl_tooltip(text("hint.url")))
         self.api_key.setToolTip(rtl_tooltip(text("hint.key")))
         self.model.setToolTip(rtl_tooltip(text("hint.model")))

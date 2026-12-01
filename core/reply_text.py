@@ -8,6 +8,7 @@ import re
 
 from ..utils.text import first_strong_direction
 from .i18n import digits, text
+from .limits import clip_assistant_text
 from .notices import generation_timeout_message
 
 _FENCE = re.compile(r"```([A-Za-z0-9_+-]*)[^\n]*\n?(.*?)```", re.DOTALL)
@@ -42,7 +43,10 @@ def interpret_chat_http(
     content = _content_from_body(safe_body)
     if not content:
         return False, text("chat.empty"), ""
-    return True, text("chat.ok"), content
+    clipped, truncated = clip_assistant_text(content)
+    if truncated:
+        return True, text("chat.truncated"), clipped
+    return True, text("chat.ok"), clipped
 
 
 def split_fenced(text: str) -> tuple[str, str]:

@@ -1,0 +1,64 @@
+"""Build a clean Geo Assistant zip for Install from ZIP / plugins.qgis.org.
+
+Usage from the plugin root:
+
+    python scripts/build_plugin_zip.py
+    python scripts/build_plugin_zip.py --out dist
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT.parent) not in sys.path:
+    sys.path.insert(0, str(ROOT.parent))
+
+from geo_assistant.core.packaging import (
+    PLUGIN_FOLDER_NAME,
+    iter_plugin_files,
+    release_problems,
+    zip_member_name,
+)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=ROOT / "dist",
+        help="Directory for the zip file",
+    )
+    args = parser.parse_args()
+    problems = release_problems(ROOT)
+    if problems:
+        print("Release checks failed:")
+        for item in problems:
+            print(f"  - {item}")
+        return 1
+    version = _read_version(ROOT / "metadata.txt")
+    args.out.mkdir(parents=True, exist_ok=True)
+    target = args.out / f"{PLUGIN_FOLDER_NAME}-{version}.zip"
+    files = iter_plugin_files(ROOT)
+    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in files:
+            relative = path.relative_to(ROOT)
+            archive.write(path, zip_member_name(relative))
+    print(f"Wrote {target} ({len(files)} files)")
+    return 0
+
+
+def _read_version(metadata: Path) -> str:
+    match = re.search(r"(?m)^version=(.+)$", metadata.read_text(encoding="utf-8"))
+    if not match:
+        return "0.0"
+    return match.group(1).strip()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
