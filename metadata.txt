@@ -1,0 +1,47 @@
+# This file contains metadata for your plugin.
+
+# This file should be included when you package your plugin.# Mandatory items:
+
+[general]
+name=Geo Assistant
+qgisMinimumVersion=3.40
+description=Persian dock with a separate model connection for code and for expressions
+version=0.1
+author=mojtaba abbasi
+email=seyedmojtaba.abbasi@gmail.com
+
+about=Persian dock for QGIS 3.40 or newer. The code tab and the expression tab each store their own OpenAI-compatible connection (base URL, API key, model) and can test it against /models. Code generation and expression tools are not enabled in this version.
+
+tracker=http://localhost
+repository=http://localhost
+# End of mandatory metadata
+
+# Recommended items:
+
+hasProcessingProvider=no
+changelog=0.1
+    Separate model connection for the code tab and the expression tab, with a connection test. Persian status text is red and right-aligned.
+
+# Tags are comma separated with spaces allowed
+tags=ai, assistant, pyqgis, expression, llm, persian
+
+homepage=http://localhost
+category=Plugins
+icon=icon.png
+# experimental flag
+experimental=True
+
+# deprecated flag (applies to the whole plugin, not just a single version)
+deprecated=False
+
+# Since QGIS 3.8, a comma separated list of plugins to be installed
+# (or upgraded) can be specified.
+# Check the documentation for more information.
+# plugin_dependencies=
+
+Category of the plugin: Raster, Vector, Database or Web
+# category=
+
+# If the plugin can run on QGIS Server.
+server=False
+
