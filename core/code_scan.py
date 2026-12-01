@@ -5,6 +5,8 @@ The scan reads the syntax tree only. It is not a sandbox.
 
 import ast
 
+from .i18n import digits, text
+
 _SYSTEM_CALLS = {"system", "popen", "spawn", "execl", "execv"}
 _FILE_CALLS = {"remove", "unlink", "rmtree", "rmdir", "removedirs"}
 _DYNAMIC_CALLS = {"eval", "exec", "compile", "__import__"}
@@ -29,12 +31,12 @@ _DYNAMIC_MODULES = {"importlib"}
 
 
 def scan_code(source: str) -> list[str]:
-    """Return Persian warnings. A syntax error is the only item when parsing fails."""
+    """Return warnings. A syntax error is the only item when parsing fails."""
     try:
         tree = ast.parse(source)
     except SyntaxError as exc:
         line = exc.lineno or 1
-        return [f"خطای نحوی در خط {line}. کد را اصلاح کنید و دوباره اجرا کنید."]
+        return [text("scan.syntax", line=digits(line))]
     found: list[str] = []
     seen: set[str] = set()
 
@@ -54,25 +56,25 @@ def scan_code(source: str) -> list[str]:
 def _scan_call(node: ast.Call, add) -> None:
     name = _call_name(node)
     if name in _SYSTEM_CALLS:
-        add("فراخوانی فرمان سیستم دیده شد. این بررسی جعبهٔ امن نیست.")
+        add(text("scan.system"))
     if name in _FILE_CALLS:
-        add("حذف فایل یا پوشه دیده شد.")
+        add(text("scan.file"))
     if name in _DYNAMIC_CALLS:
-        add("eval، exec یا import پویا دیده شد.")
+        add(text("scan.dynamic"))
     if name in _LAYER_CALLS:
-        add("تغییر یا حذف دادهٔ لایه دیده شد. بهتر است روی یک کپی کار کنید.")
+        add(text("scan.layer"))
     if name == "open" and _open_writes(node):
-        add("نوشتن در فایل دیده شد.")
+        add(text("scan.write"))
 
 
 def _scan_import(node: ast.Import | ast.ImportFrom, add) -> None:
     modules = _imported_modules(node)
     if modules & _SYSTEM_MODULES:
-        add("فراخوانی فرمان سیستم دیده شد. این بررسی جعبهٔ امن نیست.")
+        add(text("scan.system"))
     if modules & _NETWORK_MODULES:
-        add("دسترسی شبکه دیده شد.")
+        add(text("scan.network"))
     if modules & _DYNAMIC_MODULES:
-        add("eval، exec یا import پویا دیده شد.")
+        add(text("scan.dynamic"))
 
 
 def _call_name(node: ast.Call) -> str:

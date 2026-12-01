@@ -1,0 +1,615 @@
+"""Interface copy for Persian and English.
+
+The catalogs contain no secrets. ``text`` reads the active language at call
+time, so a visible message can be rendered again after the user switches.
+"""
+
+_LANGUAGE = "fa"
+_SETTINGS_KEY = "geo_assistant/ui_language"
+
+# Each item is (Persian, English). Placeholders are identical in both.
+_TEXT: dict[str, tuple[str, str]] = {
+    "menu": ("دستیار مکانی", "Geo Assistant"),
+    "heading": ("دستیار هوشمند مکانی", "Geo Assistant"),
+    "language.fa": ("فارسی", "Persian"),
+    "language.en": ("انگلیسی", "English"),
+    "tab.code": ("کد", "Code"),
+    "tab.expression": ("عبارت", "Expression"),
+    "tab.processing": ("پردازش", "Processing"),
+    "tab.code.tip": (
+        "تولید کد PyQGIS با مدل همین تب",
+        "Ask this tab's model for PyQGIS",
+    ),
+    "tab.expression.tip": (
+        "تولید عبارت QGIS با مدل همین تب",
+        "Ask this tab's model for a QGIS expression",
+    ),
+    "tab.processing.tip": (
+        "پیشنهاد ابزار Processing و ترتیب مراحل با مدل همین تب",
+        "Ask this tab's model for Processing tools and their order",
+    ),
+    "title.code": ("اتصال مدل کد", "Code model"),
+    "title.expression": ("اتصال مدل عبارت", "Expression model"),
+    "title.processing": ("اتصال مدل پردازش", "Processing model"),
+    "field.url": ("نشانی پایه:", "Base URL:"),
+    "field.key": ("کلید API:", "API key:"),
+    "field.model": ("نام مدل:", "Model:"),
+    "field.layer": ("لایه:", "Layer:"),
+    "hint.url": (
+        "نشانی سرویس سازگار با OpenAI، معمولاً تا /v1",
+        "OpenAI-compatible URL, usually ending at /v1",
+    ),
+    "hint.key": (
+        "برای Ollama و LM Studio روی localhost خالی بماند",
+        "Leave empty for Ollama or LM Studio on localhost",
+    ),
+    "hint.model": (
+        "پس از تست موفق، فهرست مدل‌ها پر می‌شود. نام را هم می‌توانید بنویسید.",
+        "A successful test fills the list. You can also type a name.",
+    ),
+    "hint.local": (
+        "برای سرور محلی کلید می‌تواند خالی باشد. نشانی سرورهای دیگر باید https باشد.",
+        "A local server may use an empty key. Every other address must be https.",
+    ),
+    "hint.code": (
+        "درخواست خود را بنویسید… مثلاً: مساحت هر عارضه را محاسبه کن",
+        "Write a request… for example: calculate each feature's area",
+    ),
+    "hint.expression": (
+        "شرط یا محاسبه را بنویسید… مثلاً: عوارض با جمعیت بیش از ۱۰۰۰",
+        "Write a condition or calculation… for example: features with population over 1000",
+    ),
+    "hint.processing": (
+        "تحلیل را بنویسید… مثلاً: نقاط داخل محدوده و فاصله تا نزدیک‌ترین راه",
+        "Describe the analysis… for example: points inside an area and distance to the nearest road",
+    ),
+    "button.generate": ("تولید", "Generate"),
+    "button.cancel": ("لغو", "Cancel"),
+    "button.run": ("اجرا", "Run"),
+    "button.filter": ("اعمال فیلتر", "Apply filter"),
+    "button.undo": ("برگشت فیلتر", "Undo filter"),
+    "button.open": ("باز کردن ابزار", "Open tool"),
+    "button.copy": ("کپی", "Copy"),
+    "button.clear": ("پاک کردن", "Clear"),
+    "button.save": ("ذخیره", "Save"),
+    "button.test": ("تست اتصال", "Test connection"),
+    "button.edit": ("ویرایش اتصال", "Edit connection"),
+    "button.open_short": ("باز کردن", "Open"),
+    "button.dismiss": ("انصراف", "Cancel"),
+    "tip.generate": (
+        "درخواست را با مدل همین تب می‌فرستد. میانبر Ctrl+Enter",
+        "Sends the request to this tab's model. Shortcut: Ctrl+Enter",
+    ),
+    "tip.run": (
+        "کد خروجی را پس از تأیید شما اجرا می‌کند. این بررسی جعبهٔ امن نیست.",
+        "Runs the code after you confirm. This check is not a sandbox.",
+    ),
+    "tip.filter": (
+        "عبارت خروجی را پس از بررسی، فیلتر لایه می‌کند. متن خالی فیلتر را برمی‌دارد.",
+        "Checks the expression and filters the layer. Empty text removes the filter.",
+    ),
+    "tip.open": (
+        "پنجرهٔ رسمی همان ابزار را باز می‌کند. الگوریتم اینجا اجرا نمی‌شود.",
+        "Opens the official tool dialog. The algorithm is not run here.",
+    ),
+    "tip.undo": (
+        "آخرین فیلتری که همین افزونه روی این لایه گذاشت برمی‌گردد",
+        "Restores the last filter this plugin set on this layer",
+    ),
+    "tip.copy": ("متن خروجی را در حافظه کپی می‌کند", "Copies the output"),
+    "tip.clear": (
+        "درخواست و خروجی همین تب را پاک می‌کند",
+        "Clears this tab's request and output",
+    ),
+    "tip.save": (
+        "نشانی، کلید و نام مدل همین تب ذخیره می‌شود",
+        "Saves this tab's URL, key, and model",
+    ),
+    "tip.test": (
+        "درخواست به مسیر models فرستاده می‌شود و کدی اجرا نمی‌شود",
+        "Sends a request to /models and does not run any code",
+    ),
+    "tip.edit": (
+        "نشانی، کلید و مدل دوباره نشان داده می‌شود",
+        "Shows the URL, key, and model again",
+    ),
+    "tip.preset": (
+        "نشانی {url} در فرم گذاشته می‌شود. کلید ذخیره‌شده تا دکمهٔ ذخیره پاک نمی‌شود.",
+        "Puts {url} in the form. The stored key stays until you click Save.",
+    ),
+    "sample.area": ("مساحت", "Area"),
+    "sample.area.text": (
+        "مساحت هر عارضه را محاسبه کن و چاپ کن",
+        "Calculate each feature's area and print it",
+    ),
+    "sample.copy": ("کپی لایه", "Copy layer"),
+    "sample.copy.text": (
+        "لایه فعال را در یک لایه حافظه موقت کپی کن",
+        "Copy the active layer into a temporary memory layer",
+    ),
+    "sample.population": ("جمعیت", "Population"),
+    "sample.population.text": (
+        "عوارض با جمعیت بیش از ۱۰۰۰",
+        "Features with population over 1000",
+    ),
+    "sample.hectare": ("هکتار", "Hectares"),
+    "sample.hectare.text": (
+        "مساحت را به هکتار نشان بده",
+        "Show the area in hectares",
+    ),
+    "sample.buffer": ("حریم", "Buffer"),
+    "sample.buffer.text": (
+        "دور عوارض یک حریم بساز",
+        "Build a buffer around the features",
+    ),
+    "sample.distance": ("فاصله", "Distance"),
+    "sample.distance.text": (
+        "نقاط داخل محدوده و فاصله تا نزدیک‌ترین راه",
+        "Points inside an area and the distance to the nearest road",
+    ),
+    "status.ready": ("آماده", "Ready"),
+    "status.need_prompt": ("متن درخواست را بنویسید.", "Write a request first."),
+    "status.need_connection": (
+        "نشانی و نام مدل همین تب را وارد کنید.",
+        "Enter this tab's URL and model name.",
+    ),
+    "status.no_processing": (
+        "Processing در این QGIS در دسترس نیست.",
+        "Processing is not available in this QGIS.",
+    ),
+    "status.sample_full": (
+        "کادر درخواست پر است. برای نمونه، اول آن را پاک کنید.",
+        "The request box is not empty. Clear it before using a sample.",
+    ),
+    "status.nothing_to_copy": ("چیزی برای کپی نیست.", "There is nothing to copy."),
+    "status.copied": ("خروجی در حافظه کپی شد.", "Output copied."),
+    "status.cleared": ("درخواست و خروجی پاک شد.", "Request and output cleared."),
+    "status.copy_menu": ("کپی متن", "Copy text"),
+    "status.need_code": (
+        "ابتدا کد را تولید کنید یا در کادر خروجی بنویسید.",
+        "Generate the code first, or type it in the output box.",
+    ),
+    "status.run_canceled": ("اجرا انجام نشد.", "The run did not start."),
+    "status.generate_canceled": ("تولید لغو شد.", "Generation canceled."),
+    "status.code_ready": (
+        "کد آماده است. یک‌بار بخوانید و بعد اجرا را بزنید.",
+        "The code is ready. Read it once, then click Run.",
+    ),
+    "status.expression_ready": (
+        "عبارت در خروجی قرار گرفت.",
+        "The expression is in the output.",
+    ),
+    "status.no_tool": (
+        "ابزار معتبری در پاسخ مدل نبود. درخواست را دقیق‌تر بنویسید.",
+        "The reply had no usable tool. Make the request more specific.",
+    ),
+    "status.no_tool_saved": (
+        "ابزار معتبری در پاسخ مدل نبود.",
+        "The reply had no usable tool.",
+    ),
+    "status.plan_ready": (
+        "ترتیب ابزارها آماده است. باز کردن ابزار، الگوریتم را اجرا نمی‌کند.",
+        "The tool order is ready. Opening a tool does not run it.",
+    ),
+    "status.plan_rejected": (
+        "{note} این شناسه‌ها در جعبه‌ابزار نیست: {ids}",
+        "{note} These ids are not in the toolbox: {ids}",
+    ),
+    "status.no_tool_output": (
+        "ابزار معتبری در خروجی نیست.",
+        "The output has no usable tool.",
+    ),
+    "status.open_canceled": (
+        "باز کردن ابزار لغو شد.",
+        "Opening the tool was canceled.",
+    ),
+    "dialog.run.title": ("اجرای کد", "Run code"),
+    "dialog.run.body": (
+        "این کد روی همین پروژهٔ باز در QGIS اجرا می‌شود.\nبررسی افزونه فقط هشدار می‌دهد و جلوی هر خطری را نمی‌گیرد. اگر داده حساس است، روی یک کپی کار کنید.",
+        "This code will run on the open QGIS project.\nThe plugin only warns you; it does not block every risk. If the data matters, work on a copy.",
+    ),
+    "dialog.run.warnings": (
+        "پیش از اجرا این نکات را ببینید:",
+        "Check these points before you run:",
+    ),
+    "dialog.run.accept": ("اجرا کن", "Run now"),
+    "dialog.result.title": ("نتیجهٔ اجرا", "Run result"),
+    "dialog.result.ok": ("اجرا بدون خطا تمام شد.", "The run finished without errors."),
+    "dialog.result.failed": (
+        "اجرا متوقف شد. جزئیات را در کادر زیر ببینید.",
+        "The run stopped. See the details in the box below.",
+    ),
+    "dialog.result.copy": ("کپی خروجی", "Copy output"),
+    "dialog.result.copied": ("خروجی کپی شد.", "Output copied."),
+    "dialog.result.close": ("بستن", "Close"),
+    "dialog.result.output": ("خروجی اجرا:", "Run output:"),
+    "dialog.tool.title": ("باز کردن ابزار", "Open tool"),
+    "dialog.tool.body": (
+        "یکی از مراحل را انتخاب کنید. ابزار تا تأیید شما در پنجرهٔ رسمی اجرا نمی‌شود.",
+        "Choose one step. The tool runs only if you confirm it in the official dialog.",
+    ),
+    "dialog.key.title": ("ذخیرهٔ کلید", "Save key"),
+    "dialog.key.body": (
+        "ذخیرهٔ رمزنگاری‌شده در دسترس نیست یا رمز اصلی تأیید نشد. کلید در تنظیمات معمولی QGIS ذخیره شود؟ این روش امنیت کمتری دارد.",
+        "Encrypted storage is unavailable or the master password was not confirmed. Save the key in ordinary QGIS settings? That is less secure.",
+    ),
+    "dialog.key.save": ("ذخیره در تنظیمات", "Save in settings"),
+    "dialog.key.skip": ("کلید ذخیره نشود", "Do not save the key"),
+    "run.silent": (
+        "اجرا تمام شد و چیزی چاپ نشد.",
+        "The run finished and printed nothing.",
+    ),
+    "filter.need_layer": ("یک لایهٔ برداری انتخاب کنید.", "Choose a vector layer."),
+    "filter.cleared": ("فیلتر لایه برداشته شد.", "The layer filter was removed."),
+    "filter.clear_failed": (
+        "برداشتن فیلتر ممکن نشد.",
+        "The filter could not be removed.",
+    ),
+    "filter.invalid": (
+        "عبارت نامعتبر است.{detail}",
+        "The expression is invalid.{detail}",
+    ),
+    "filter.rejected": (
+        "لایه این فیلتر را نپذیرفت.",
+        "The layer did not accept this filter.",
+    ),
+    "filter.applied": (
+        "فیلتر روی لایه اعمال شد.",
+        "The filter was applied to the layer.",
+    ),
+    "filter.none": (
+        "فیلتر قبلی برای این لایه ذخیره نشده است.",
+        "No previous filter is stored for this layer.",
+    ),
+    "filter.restored": (
+        "فیلتر قبلی برگردانده شد.",
+        "The previous filter was restored.",
+    ),
+    "filter.restore_failed": (
+        "برگرداندن فیلتر ممکن نشد.",
+        "The previous filter could not be restored.",
+    ),
+    "tool.unavailable": (
+        "این ابزار در جعبه‌ابزار Processing نصب نیست یا قابل پیشنهاد نیست.",
+        "This tool is not installed in the Processing toolbox, or it cannot be suggested.",
+    ),
+    "tool.not_loaded": (
+        "افزونهٔ Processing بارگذاری نشده است.",
+        "The Processing plugin is not loaded.",
+    ),
+    "tool.dialog_failed": ("پنجرهٔ ابزار باز نشد.", "The tool dialog did not open."),
+    "tool.dialog_closed": (
+        "پنجرهٔ ابزار بسته شد. اجرا فقط اگر خودتان در آن پنجره تأیید کرده باشید انجام شده است.",
+        "The tool dialog closed. It ran only if you confirmed it there.",
+    ),
+    "key.not_saved": (
+        "کلید ذخیره نشد. نشانی و نام مدل ذخیره شد.",
+        "The key was not saved. The URL and model name were saved.",
+    ),
+    "key.saved_plain": (
+        "رمزنگاری در دسترس نبود؛ کلید در تنظیمات QGIS ذخیره شد.",
+        "Encryption was unavailable; the key was saved in QGIS settings.",
+    ),
+    "key.plain_notice": (
+        "کلید بدون رمزنگاری در تنظیمات QGIS ذخیره شده است.",
+        "The key is stored in QGIS settings without encryption.",
+    ),
+    "key.locked": (
+        "کلید رمزنگاری شده، اما رمز اصلی QGIS تأیید نشد.",
+        "The key is encrypted, but the QGIS master password was not confirmed.",
+    ),
+    "key.log_plain": (
+        "کلید API بدون رمزنگاری در QgsSettings ذخیره شد.",
+        "The API key was saved in QgsSettings without encryption.",
+    ),
+    "connection.saved": ("اتصال این تب ذخیره شد.", "This tab's connection was saved."),
+    "connection.canceled": ("آزمایش اتصال لغو شد.", "Connection test canceled."),
+    "connection.preset": (
+        "نشانی محلی در فرم گذاشته شد. کلید ذخیره‌شده تا دکمهٔ ذخیره عوض نمی‌شود.",
+        "The local URL is in the form. The stored key stays until you click Save.",
+    ),
+    "connection.summary": ("{model} روی {host}", "{model} on {host}"),
+    "connection.no_host": ("بدون میزبان", "no host"),
+    "connection.no_model": ("بدون مدل", "no model"),
+    "connection.test_hint": (
+        "برای آزمایش، تست اتصال را بزنید.",
+        "Click Test connection to check it.",
+    ),
+    "connection.trimmed": (
+        "{message} {count} مدل اول در فهرست گذاشته شد.",
+        "{message} The first {count} models were added to the list.",
+    ),
+    "url.empty": ("نشانی پایه را وارد کنید.", "Enter a base URL."),
+    "url.scheme": (
+        "نشانی باید با http:// یا https:// شروع شود.",
+        "The URL must start with http:// or https://.",
+    ),
+    "url.secret": (
+        "کلید را داخل نشانی ننویسید؛ آن را فقط در فیلد کلید وارد کنید.",
+        "Do not put the key in the URL. Enter it only in the key field.",
+    ),
+    "url.host": ("نام میزبان در نشانی پیدا نشد.", "The URL has no host name."),
+    "url.https": (
+        "برای سرورهای غیر از localhost فقط https مجاز است.",
+        "Only https is allowed for servers other than localhost.",
+    ),
+    "scan.syntax": (
+        "خطای نحوی در خط {line}. کد را اصلاح کنید و دوباره اجرا کنید.",
+        "Syntax error on line {line}. Fix the code and run it again.",
+    ),
+    "scan.system": (
+        "در کد، فرمان سیستم دیده می‌شود. افزونه جلوی آن را نمی‌گیرد.",
+        "The code may call a system command. The plugin will not block it.",
+    ),
+    "scan.file": (
+        "در کد، حذف فایل یا پوشه دیده می‌شود.",
+        "The code may delete a file or folder.",
+    ),
+    "scan.dynamic": (
+        "در کد، eval یا exec یا import پویا دیده می‌شود.",
+        "The code uses eval, exec, or a dynamic import.",
+    ),
+    "scan.layer": (
+        "در کد، دادهٔ لایه ممکن است عوض یا حذف شود. روی کپی داده امن‌تر است.",
+        "The code may change or delete layer data. A copy of the data is safer.",
+    ),
+    "scan.write": (
+        "در کد، نوشتن در فایل دیده می‌شود.",
+        "The code may write to a file.",
+    ),
+    "scan.network": (
+        "در کد، دسترسی شبکه دیده می‌شود.",
+        "The code may use the network.",
+    ),
+    "http.canceled": ("آزمایش اتصال لغو شد.", "Connection test canceled."),
+    "http.auth": (
+        "دسترسی رد شد. کلید API را بررسی کنید. برای سرور محلی کلید می‌تواند خالی باشد.",
+        "Access was denied. Check the API key. A local server may use an empty key.",
+    ),
+    "http.not_found": (
+        "مسیر models پیدا نشد. نشانی پایه را معمولاً تا /v1 وارد کنید.",
+        "The models path was not found. The base URL usually ends at /v1.",
+    ),
+    "http.rate": (
+        "تعداد درخواست زیاد بود. کمی بعد دوباره تست کنید.",
+        "Too many requests. Try the test again shortly.",
+    ),
+    "http.server": (
+        "سرور خطا داد (کد {status}). کمی بعد دوباره تست کنید.",
+        "The server returned an error (code {status}). Try the test again shortly.",
+    ),
+    "http.rejected": (
+        "سرور درخواست را رد کرد (کد {status}).{extra}",
+        "The server rejected the request (code {status}).{extra}",
+    ),
+    "http.html": (
+        "پاسخ، فهرست مدل نبود. نشانی پایه را تا /v1 بررسی کنید.",
+        "The reply was not a model list. Check that the base URL ends at /v1.",
+    ),
+    "http.empty": (
+        "اتصال برقرار شد، اما پاسخ خالی بود. نام مدل را خودتان بنویسید.",
+        "Connected, but the reply was empty. Type the model name yourself.",
+    ),
+    "http.json": (
+        "سرور پاسخ JSON معتبر نداد. نشانی پایه را بررسی کنید.",
+        "The server did not return valid JSON. Check the base URL.",
+    ),
+    "http.connected": (
+        "اتصال برقرار شد. {count} مدل دریافت شد.",
+        "Connected. {count} models were received.",
+    ),
+    "http.no_list": (
+        "اتصال برقرار شد، اما فهرستی از مدل‌ها در پاسخ نبود. نام مدل را خودتان بنویسید.",
+        "Connected, but the reply had no model list. Type the model name yourself.",
+    ),
+    "http.refused": (
+        "سرور اتصال را نپذیرفت. سرویس را روشن کنید و نشانی را بررسی کنید.",
+        "The server refused the connection. Start the service and check the URL.",
+    ),
+    "http.dns": (
+        "میزبان پیدا نشد. نشانی پایه را بررسی کنید.",
+        "The host was not found. Check the base URL.",
+    ),
+    "http.ssl": (
+        "گواهی SSL تأیید نشد. بررسی گواهی در QGIS خاموش نمی‌شود.",
+        "The SSL certificate was not accepted. QGIS certificate checks stay on.",
+    ),
+    "http.redirect": (
+        "تغییر مسیر نشانی نامعتبر بود. نشانی پایه را بررسی کنید.",
+        "The redirect was not valid. Check the base URL.",
+    ),
+    "http.proxy": (
+        "اتصال از طریق پروکسی QGIS برقرار نشد. تنظیم پروکسی را بررسی کنید.",
+        "The connection through the QGIS proxy failed. Check the proxy settings.",
+    ),
+    "http.server_short": (
+        "سرور خطا داد. کمی بعد دوباره تست کنید.",
+        "The server returned an error. Try the test again shortly.",
+    ),
+    "http.generic": (
+        "اتصال برقرار نشد. نشانی، پروکسی QGIS و روشن بودن سرور را بررسی کنید.",
+        "Could not connect. Check the URL, the QGIS proxy, and that the server is running.",
+    ),
+    "http.none": (
+        "پاسخی از سرور نرسید. نشانی و اتصال شبکه را بررسی کنید.",
+        "No reply arrived. Check the URL and the network connection.",
+    ),
+    "chat.canceled": ("تولید لغو شد.", "Generation canceled."),
+    "chat.auth": (
+        "دسترسی رد شد. کلید API همین تب را بررسی کنید.",
+        "Access was denied. Check this tab's API key.",
+    ),
+    "chat.not_found": (
+        "مسیر گفتگو پیدا نشد. نشانی پایه را معمولاً تا /v1 وارد کنید.",
+        "The chat path was not found. The base URL usually ends at /v1.",
+    ),
+    "chat.rate": (
+        "تعداد درخواست زیاد بود. کمی بعد دوباره تولید کنید.",
+        "Too many requests. Generate again shortly.",
+    ),
+    "chat.server": (
+        "سرور خطا داد (کد {status}). کمی بعد دوباره تولید کنید.",
+        "The server returned an error (code {status}). Generate again shortly.",
+    ),
+    "chat.rejected": (
+        "سرور درخواست را رد کرد (کد {status}).{extra}",
+        "The server rejected the request (code {status}).{extra}",
+    ),
+    "chat.empty": (
+        "سرور متنی برنگرداند. نام مدل و نشانی را بررسی کنید.",
+        "The server returned no text. Check the model name and the URL.",
+    ),
+    "chat.ok": ("پاسخ دریافت شد.", "Reply received."),
+    "chat.refused": (
+        "سرور اتصال را نپذیرفت. سرویس و نشانی را بررسی کنید.",
+        "The server refused the connection. Check the service and the URL.",
+    ),
+    "chat.proxy": (
+        "اتصال از طریق پروکسی QGIS برقرار نشد.",
+        "The connection through the QGIS proxy failed.",
+    ),
+    "chat.generic": (
+        "تولید انجام نشد. نشانی، مدل و کلید را بررسی کنید.",
+        "Generation failed. Check the URL, model, and key.",
+    ),
+    "chat.no_model": ("نام مدل این تب را وارد کنید.", "Enter this tab's model name."),
+    "chat.no_prompt": ("متن درخواست را بنویسید.", "Write a request first."),
+    "chat.no_network": (
+        "دسترسی شبکه‌ی QGIS در دسترس نیست.",
+        "The QGIS network is not available.",
+    ),
+    "timeout.connection": (
+        "زمان اتصال تمام شد ({seconds} ثانیه پاسخی نرسید). اگر این سرویس داخلی بدون VPN باز می‌شود، QGIS را از VPN خارج کنید. اگر فقط از پشت VPN به آن می‌رسید، VPN را روشن نگه دارید و نشانی را بررسی کنید.",
+        "The connection timed out (no reply in {seconds} seconds). If this internal service opens without a VPN, disconnect QGIS from the VPN. If the VPN is the only route, keep it on and check the URL.",
+    ),
+    "timeout.generation": (
+        "زمان تولید تمام شد ({seconds} ثانیه پاسخ کامل نرسید). مدل داخلی گاهی کند است. اگر سرویس داخل شبکهٔ خودتان است و بدون VPN باز می‌شود، QGIS را از VPN خارج کنید و دوباره تولید کنید. اگر دسترسی فقط با VPN ممکن است، VPN باید روشن بماند.",
+        "Generation timed out (no complete reply in {seconds} seconds). A local model can be slow. If the service is on your own network and opens without a VPN, disconnect QGIS from the VPN and generate again. If the VPN is the only route, keep it on.",
+    ),
+    "progress.connect": ("در حال اتصال…", "Connecting…"),
+    "progress.generate": ("در حال تولید…", "Generating…"),
+    "progress.fix": ("در حال اصلاح با خطای قبلی…", "Revising the previous error…"),
+    "progress.send": ("در حال فرستادن درخواست…", "Sending the request…"),
+    "progress.wait": ("منتظر پاسخ مدل…", "Waiting for the model…"),
+    "progress.receive": ("در حال دریافت پاسخ…", "Receiving the reply…"),
+    "progress.models": ("در حال دریافت فهرست مدل‌ها…", "Receiving the model list…"),
+    "progress.run": (
+        "در حال اجرای کد… تا پایان، QGIS ممکن است کمی مکث کند.",
+        "Running the code… QGIS may pause until it finishes.",
+    ),
+    "progress.elapsed": ("{label} ({seconds} ثانیه)", "{label} ({seconds} s)"),
+    "log.generate": ("درخواست تولید به {host}", "Generation request to {host}"),
+    "log.generate_result": (
+        "نتیجهٔ تولید: وضعیت={status} انتقال={transport}",
+        "Generation result: status={status} transport={transport}",
+    ),
+    "log.test": ("آزمایش اتصال به {host}", "Connection test to {host}"),
+    "log.test_result": (
+        "نتیجهٔ آزمایش اتصال: وضعیت={status} انتقال={transport}",
+        "Connection test result: status={status} transport={transport}",
+    ),
+    "log.run_failed": (
+        "اجرای کد ناموفق بود: {name}",
+        "Code execution failed: {name}",
+    ),
+    "log.tool_failed": (
+        "باز کردن ابزار ناموفق بود: {name}",
+        "Opening the tool failed: {name}",
+    ),
+    "system.code": (
+        "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Return exactly one python fenced block, then a short explanation in Persian. Do not suggest deleting files.",
+        "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Return exactly one python fenced block, then a short explanation in English. Do not suggest deleting files.",
+    ),
+    "system.expression": (
+        "You write one QGIS expression. Return the expression in one text fenced block, then a short explanation in Persian. Do not return Python.",
+        "You write one QGIS expression. Return the expression in one text fenced block, then a short explanation in English. Do not return Python.",
+    ),
+    "system.processing": (
+        "You suggest installed QGIS Processing algorithms and the order of analysis steps. Use only algorithm ids that appear in the catalog inside the user message. Return one text fenced block. Each line is: algorithm_id — short Persian reason. Put a short Persian overview before the fence. Do not invent ids, do not return Python, and do not say the tools were executed.",
+        "You suggest installed QGIS Processing algorithms and the order of analysis steps. Use only algorithm ids that appear in the catalog inside the user message. Return one text fenced block. Each line is: algorithm_id — short English reason. Put a short English overview before the fence. Do not invent ids, do not return Python, and do not say the tools were executed.",
+    ),
+}
+
+
+def get_language() -> str:
+    """Return ``fa`` or ``en``."""
+    return _LANGUAGE
+
+
+def is_rtl() -> bool:
+    """Return True when the interface is Persian."""
+    return _LANGUAGE == "fa"
+
+
+def set_language(code: str) -> str:
+    """Apply ``fa`` or ``en``. Any other value leaves the current language."""
+    global _LANGUAGE
+    if code in {"fa", "en"}:
+        _LANGUAGE = code
+    return _LANGUAGE
+
+
+def load_language() -> str:
+    """Read the saved language. The default is Persian."""
+    settings = _settings()
+    if settings is None:
+        return set_language("fa")
+    stored = settings.value(_SETTINGS_KEY, "fa")
+    return set_language(stored if isinstance(stored, str) else "fa")
+
+
+def remember_language(code: str) -> str:
+    """Apply a language and store it. The value is not a secret."""
+    chosen = set_language(code)
+    settings = _settings()
+    if settings is not None:
+        settings.setValue(_SETTINGS_KEY, chosen)
+    return chosen
+
+
+def text(key: str, language: str | None = None, **values: object) -> str:
+    """Return one message. Unknown keys return the key itself."""
+    pair = _TEXT.get(key)
+    if pair is None:
+        return key
+    language = language if language in {"fa", "en"} else _LANGUAGE
+    template = pair[0] if language == "fa" else pair[1]
+    if not values:
+        return template
+    try:
+        return template.format(**values)
+    except (IndexError, KeyError, ValueError):
+        return template
+
+
+def digits(value: int) -> str:
+    """Persian digits while the interface is Persian, otherwise ASCII."""
+    raw = str(value)
+    if _LANGUAGE != "fa":
+        return raw
+    return "".join("۰۱۲۳۴۵۶۷۸۹"[int(digit)] for digit in raw)
+
+
+def key_for(message: str) -> str:
+    """Return the catalog key whose plain wording equals ``message``."""
+    for key, pair in _TEXT.items():
+        if "{" in pair[0] or "{" in pair[1]:
+            continue
+        if message in pair:
+            return key
+    return ""
+
+
+def catalog_pairs() -> dict[str, tuple[str, str]]:
+    """Return a copy of the catalogs for tests."""
+    return dict(_TEXT)
+
+
+def _settings():
+    try:
+        from qgis.core import QgsApplication, QgsSettings
+    except ImportError:
+        return None
+    if QgsApplication.instance() is None:
+        return None
+    return QgsSettings()

@@ -13,6 +13,7 @@ from qgis.core import (
 )
 
 from .catalog_rank import rank_catalog
+from .i18n import text
 
 LOG_TAG = "Geo Assistant"
 
@@ -56,26 +57,23 @@ def accept_installed(
 def open_algorithm_dialog(algorithm_id: str) -> tuple[bool, str]:
     """Open the official Processing dialog. The algorithm is not run here."""
     if not _can_open(algorithm_id):
-        return False, "این ابزار در جعبه‌ابزار Processing نصب نیست یا قابل پیشنهاد نیست."
+        return False, text("tool.unavailable")
     try:
         from qgis import processing
     except ImportError:
-        return False, "افزونهٔ Processing بارگذاری نشده است."
+        return False, text("tool.not_loaded")
     try:
         processing.execAlgorithmDialog(algorithm_id, {})
     except QgsNotSupportedException:
-        return False, "افزونهٔ Processing بارگذاری نشده است."
+        return False, text("tool.not_loaded")
     except Exception as exc:  # noqa: BLE001
         QgsMessageLog.logMessage(
-            f"باز کردن ابزار ناموفق بود: {type(exc).__name__}",
+            text("log.tool_failed", name=type(exc).__name__),
             LOG_TAG,
             Qgis.MessageLevel.Warning,
         )
-        return False, "پنجرهٔ ابزار باز نشد."
-    return (
-        True,
-        "پنجرهٔ ابزار بسته شد. اجرا فقط اگر خودتان در آن پنجره تأیید کرده باشید انجام شده است.",
-    )
+        return False, text("tool.dialog_failed")
+    return True, text("tool.dialog_closed")
 
 
 def _visible_algorithms() -> list[QgsProcessingAlgorithm]:

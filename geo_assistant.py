@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 /***************************************************************************
  GeoAssistant
@@ -21,13 +20,18 @@
  *                                                                         *
  ***************************************************************************/
 """
-from qgis.PyQt.QtCore import QLocale, QTranslator, QCoreApplication, Qt
+
+import os.path
+
 from qgis.core import QgsSettings
+from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
+
+from .core.i18n import load_language, text
+
 # Import the code for the DockWidget
 from .geo_assistant_dockwidget import GeoAssistantDockWidget
-import os.path
 
 
 class GeoAssistant:
@@ -48,11 +52,8 @@ class GeoAssistant:
         self.plugin_dir = os.path.dirname(__file__)
 
         # initialize locale
-        locale = QgsSettings().value('locale/userLocale', QLocale().name())[0:2]
-        locale_path = os.path.join(
-            self.plugin_dir,
-            'i18n',
-            '{}.qm'.format(locale))
+        locale = QgsSettings().value("locale/userLocale", QLocale().name())[0:2]
+        locale_path = os.path.join(self.plugin_dir, "i18n", f"{locale}.qm")
 
         if os.path.exists(locale_path):
             self.translator = QTranslator()
@@ -61,15 +62,15 @@ class GeoAssistant:
 
         # Declare instance attributes
         self.actions = []
-        self.menu = self.tr("دستیار مکانی")
-        self.toolbar = self.iface.addToolBar("دستیار مکانی")
+        load_language()
+        self.menu = text("menu")
+        self.toolbar = self.iface.addToolBar(self.menu)
         self.toolbar.setObjectName("GeoAssistant")
 
-        #print "** INITIALIZING GeoAssistant"
+        # print "** INITIALIZING GeoAssistant"
 
         self.pluginIsActive = False
         self.dockwidget = None
-
 
     # noinspection PyMethodMayBeStatic
     def tr(self, message):
@@ -84,8 +85,7 @@ class GeoAssistant:
         :rtype: QString
         """
         # noinspection PyTypeChecker,PyArgumentList,PyCallByClass
-        return QCoreApplication.translate('GeoAssistant', message)
-
+        return QCoreApplication.translate("GeoAssistant", message)
 
     def add_action(
         self,
@@ -97,7 +97,8 @@ class GeoAssistant:
         add_to_toolbar=True,
         status_tip=None,
         whats_this=None,
-        parent=None):
+        parent=None,
+    ):
         """Add a toolbar icon to the toolbar.
 
         :param icon_path: Path to the icon for this action. Can be a resource
@@ -152,26 +153,35 @@ class GeoAssistant:
             self.toolbar.addAction(action)
 
         if add_to_menu:
-            self.iface.addPluginToMenu(
-                self.menu,
-                action)
+            self.iface.addPluginToMenu(self.menu, action)
 
         self.actions.append(action)
 
         return action
 
-
     def initGui(self):
         """Create the menu entries and toolbar icons inside the QGIS GUI."""
 
-        icon_path = os.path.join(os.path.dirname(__file__), 'icon.png')
+        icon_path = os.path.join(os.path.dirname(__file__), "icon.png")
         self.add_action(
             icon_path,
-            text=self.tr("دستیار مکانی"),
+            text=text("menu"),
             callback=self.run,
-            parent=self.iface.mainWindow())
+            parent=self.iface.mainWindow(),
+        )
 
-    #--------------------------------------------------------------------------
+    # --------------------------------------------------------------------------
+
+    def apply_language(self, _code):
+        """Rename the menu and toolbar after the dock language changes."""
+        label = text("menu")
+        for action in self.actions:
+            self.iface.removePluginMenu(self.menu, action)
+            action.setText(label)
+            self.iface.addPluginToMenu(label, action)
+        self.menu = label
+        if self.toolbar is not None:
+            self.toolbar.setWindowTitle(label)
 
     def onClosePlugin(self):
         """Mark the dock as closed. The widget stays so it can be shown again."""
@@ -204,7 +214,7 @@ class GeoAssistant:
         dock.close()
         dock.deleteLater()
 
-    #--------------------------------------------------------------------------
+    # --------------------------------------------------------------------------
 
     def run(self):
         """Run method that loads and starts the plugin"""
@@ -216,6 +226,7 @@ class GeoAssistant:
                 self.dockwidget,
             )
             self.dockwidget.closingPlugin.connect(self.onClosePlugin)
+            self.dockwidget.languageChanged.connect(self.apply_language)
 
         self.pluginIsActive = True
         self.dockwidget.show()

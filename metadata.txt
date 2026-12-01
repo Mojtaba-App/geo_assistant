@@ -5,12 +5,12 @@
 [general]
 name=Geo Assistant
 qgisMinimumVersion=3.40
-description=Persian dock with a model connection for code, expressions, and Processing
-version=0.4
+description=Persian and English dock with a model connection for code, expressions, and Processing
+version=0.5
 author=mojtaba abbasi
 email=seyedmojtaba.abbasi@gmail.com
 
-about=Persian dock for QGIS 3.40 or newer. The code, expression, and Processing tabs each store their own OpenAI-compatible connection. Generate asks that model for PyQGIS, a QGIS expression, or an ordered list of installed Processing tools. Run executes reviewed code after confirmation. Apply filter sets the layer subset and can undo that one change. Open tool shows the official Processing dialog and does not run the algorithm by itself. The code scan is not a sandbox.
+about=Persian and English dock for QGIS 3.40 or newer. The code, expression, and Processing tabs each store their own OpenAI-compatible connection. The FA and EN buttons switch the interface language immediately. Generate asks that model for PyQGIS, a QGIS expression, or an ordered list of installed Processing tools. Run executes reviewed code after confirmation. Apply filter sets the layer subset and can undo that one change. Open tool shows the official Processing dialog and does not run the algorithm by itself. The code scan is not a sandbox.
 
 tracker=https://github.com/Mojtaba-App/geo_assistant/issues
 repository=https://github.com/Mojtaba-App/geo_assistant
@@ -19,7 +19,13 @@ repository=https://github.com/Mojtaba-App/geo_assistant
 # Recommended items:
 
 hasProcessingProvider=no
-changelog=0.4
+changelog=0.5
+    FA and EN buttons switch the dock, menu, warnings, and guides between Persian and English.
+    Floating dock fits the usable screen; connection and status areas scroll.
+    Run confirmation and result dialogs are clearer; result text is larger and copyable.
+    Mixed Persian and number lines keep Latin units left to right.
+    A busy bar and wait cursor show while main-thread code runs.
+    0.4
     Connection form collapses after a successful test or save. Ollama and LM Studio fill a local URL without clearing the stored key.
     A repeated failed request includes that error once. Progress shows elapsed seconds. Filter undo restores one previous subset.
     Processing suggestions use toolbox titles and a relevant installed-tool list. Success messages are green. Sample prompts fill an empty box.

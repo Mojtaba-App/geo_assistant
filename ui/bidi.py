@@ -6,7 +6,13 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QPalette
 from qgis.PyQt.QtWidgets import QLabel, QWidget
 
-from ..utils.text import contains_rtl_letter, first_strong_direction
+from ..core.i18n import is_rtl
+from ..utils.text import (
+    contains_rtl_letter,
+    first_strong_direction,
+    iter_bidi_chunks,
+    message_base_direction,
+)
 
 _RED_DARK = "#ffb4ab"
 _RED_LIGHT = "#991b1b"
@@ -18,6 +24,13 @@ _OK_DARK = "#b9f6ca"
 _OK_LIGHT = "#0b6b3a"
 _OK_GROUND_DARK = "#143024"
 _OK_GROUND_LIGHT = "#e7f6ee"
+
+
+def ui_layout_direction() -> Qt.LayoutDirection:
+    """Layout direction of the interface language."""
+    if is_rtl():
+        return Qt.LayoutDirection.RightToLeft
+    return Qt.LayoutDirection.LeftToRight
 
 
 def force_ltr(widget: QWidget) -> None:
@@ -47,23 +60,46 @@ def apply_widget_direction(
 
 
 def align_persian(widget: QWidget, top: bool = False) -> None:
-    """Pin Persian copy to the right, including help text that cites an English word."""
-    widget.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-    _set_alignment(widget, Qt.AlignmentFlag.AlignRight, top)
-    _apply_document_direction(widget, Qt.LayoutDirection.RightToLeft)
+    """Pin interface copy to the side of the active language."""
+    direction = ui_layout_direction()
+    horizontal = (
+        Qt.AlignmentFlag.AlignRight
+        if direction == Qt.LayoutDirection.RightToLeft
+        else Qt.AlignmentFlag.AlignLeft
+    )
+    widget.setLayoutDirection(direction)
+    _set_alignment(widget, horizontal, top)
+    _apply_document_direction(widget, direction)
 
 
 def set_rtl_label(
     label: QLabel, text: str, top: bool = False, color: str | None = None
 ) -> None:
-    """Show a Persian sentence right-aligned, even when the desktop is left to right."""
+    """Show a message on the side of the active language."""
     label.setTextFormat(Qt.TextFormat.RichText)
-    label.setText(_rtl_html(text, color))
+    label.setText(_message_html(text, color, base_ltr=not is_rtl()))
     align_persian(label, top=top)
 
 
+def set_message_label(
+    label: QLabel, text: str, top: bool = False, color: str | None = None
+) -> None:
+    """Align by script. Mixed Persian keeps RTL, with Latin/number islands LTR."""
+    base = message_base_direction(text, default="ltr" if not is_rtl() else "rtl")
+    label.setTextFormat(Qt.TextFormat.RichText)
+    label.setText(_message_html(text, color, base_ltr=base == "ltr"))
+    if base == "ltr":
+        label.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        _set_alignment(label, Qt.AlignmentFlag.AlignLeft, top)
+        _apply_document_direction(label, Qt.LayoutDirection.LeftToRight)
+        return
+    label.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    _set_alignment(label, Qt.AlignmentFlag.AlignRight, top)
+    _apply_document_direction(label, Qt.LayoutDirection.RightToLeft)
+
+
 def rtl_tooltip(text: str) -> str:
-    """Rich-text tooltip so Persian help is right-aligned on a left-to-right desktop."""
+    """Rich-text tooltip aligned for the active language."""
     return _rtl_html(text, None)
 
 
@@ -103,9 +139,30 @@ def _paint_panel(label: QLabel, color: str, ground: str) -> None:
 
 
 def _rtl_html(text: str, color: str | None) -> str:
-    safe = html.escape(text).replace("\n", "<br/>")
+    return _message_html(text, color, base_ltr=not is_rtl())
+
+
+def _message_html(text: str, color: str | None, *, base_ltr: bool) -> str:
     style = f' style="color: {color};"' if color else ""
-    return f'<div dir="rtl" align="right"{style}>{safe}</div>'
+    if base_ltr:
+        safe = html.escape(text).replace("\n", "<br/>")
+        return f'<div dir="ltr" align="left"{style}>{safe}</div>'
+    body = _mixed_html_body(text)
+    return f'<div dir="rtl" align="right"{style}>{body}</div>'
+
+
+def _mixed_html_body(text: str) -> str:
+    """Escape mixed Persian text and isolate Latin/number runs as LTR."""
+    if not contains_rtl_letter(text):
+        return html.escape(text).replace("\n", "<br/>")
+    parts: list[str] = []
+    for kind, chunk in iter_bidi_chunks(text):
+        safe = html.escape(chunk).replace("\n", "<br/>")
+        if kind == "ltr":
+            parts.append(f'<span dir="ltr">{safe}</span>')
+        else:
+            parts.append(safe)
+    return "".join(parts)
 
 
 def apply_message_color(label: QLabel) -> None:
@@ -140,20 +197,41 @@ def bind_direction(
         if not callable(reader):
             reader = getattr(widget, "text", None)
         text = reader() if callable(reader) else ""
-        if rtl_if_present and (not text.strip() or contains_rtl_letter(text)):
-            widget.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-            _set_alignment(widget, Qt.AlignmentFlag.AlignRight, top)
-            _apply_document_direction(widget, Qt.LayoutDirection.RightToLeft)
+        if rtl_if_present and text.strip() and contains_rtl_letter(text):
+            _pin(widget, Qt.LayoutDirection.RightToLeft, top)
             return
-        if rtl_if_present:
-            widget.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
-            _set_alignment(widget, Qt.AlignmentFlag.AlignLeft, top)
-            _apply_document_direction(widget, Qt.LayoutDirection.LeftToRight)
+        if rtl_if_present and text.strip():
+            _pin(widget, Qt.LayoutDirection.LeftToRight, top)
+            return
+        if not text.strip() and default != "ltr":
+            _pin(widget, ui_layout_direction(), top)
             return
         apply_widget_direction(widget, text, default=default, top=top)
 
     widget.textChanged.connect(sync)
+    widget.setProperty("geoSyncDirection", True)
     sync()
+
+
+def refresh_direction(widget: QWidget) -> None:
+    """Re-apply text direction after the interface language changes."""
+    if not widget.property("geoSyncDirection"):
+        return
+    if callable(getattr(widget, "toPlainText", None)):
+        widget.textChanged.emit()
+        return
+    widget.textChanged.emit(widget.text())
+
+
+def _pin(widget: QWidget, direction: Qt.LayoutDirection, top: bool) -> None:
+    horizontal = (
+        Qt.AlignmentFlag.AlignRight
+        if direction == Qt.LayoutDirection.RightToLeft
+        else Qt.AlignmentFlag.AlignLeft
+    )
+    widget.setLayoutDirection(direction)
+    _set_alignment(widget, horizontal, top)
+    _apply_document_direction(widget, direction)
 
 
 def _apply_document_direction(widget: QWidget, direction: Qt.LayoutDirection) -> None:

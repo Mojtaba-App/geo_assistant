@@ -10,7 +10,8 @@ from qgis.core import Qgis, QgsApplication, QgsAuthManager, QgsMessageLog, QgsSe
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QMessageBox, QWidget
 
-from ..ui.bidi import message_label_qss
+from ..ui.bidi import message_label_qss, ui_layout_direction
+from .i18n import text
 from .urls import normalize_base_url
 
 LOG_TAG = "Geo Assistant"
@@ -105,15 +106,15 @@ def _save_key(
         settings.setValue(flag_key, "auth")
         return ""
     if not _ask_plain_storage(parent):
-        return "کلید ذخیره نشد. نشانی و نام مدل ذخیره شد."
+        return "key.not_saved"
     settings.setValue(plain_key, api_key)
     settings.setValue(flag_key, "settings")
     QgsMessageLog.logMessage(
-        "کلید API بدون رمزنگاری در QgsSettings ذخیره شد.",
+        text("key.log_plain"),
         LOG_TAG,
         Qgis.MessageLevel.Warning,
     )
-    return "رمزنگاری در دسترس نبود؛ کلید در تنظیمات QGIS ذخیره شد."
+    return "key.saved_plain"
 
 
 def _read_stored_key(
@@ -173,16 +174,13 @@ def _load_auth(key: str) -> str | None:
 def _ask_plain_storage(parent: QWidget | None) -> bool:
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Warning)
-    box.setWindowTitle("ذخیرهٔ کلید")
-    box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    box.setWindowTitle(text("dialog.key.title"))
+    box.setLayoutDirection(ui_layout_direction())
     box.setTextFormat(Qt.TextFormat.PlainText)
     box.setStyleSheet(message_label_qss(box))
-    box.setText(
-        "ذخیرهٔ رمزنگاری‌شده در دسترس نیست یا رمز اصلی تأیید نشد. "
-        "کلید در تنظیمات معمولی QGIS ذخیره شود؟ این روش امنیت کمتری دارد."
-    )
-    accept = box.addButton("ذخیره در تنظیمات", QMessageBox.ButtonRole.AcceptRole)
-    box.addButton("کلید ذخیره نشود", QMessageBox.ButtonRole.RejectRole)
+    box.setText(text("dialog.key.body"))
+    accept = box.addButton(text("dialog.key.save"), QMessageBox.ButtonRole.AcceptRole)
+    box.addButton(text("dialog.key.skip"), QMessageBox.ButtonRole.RejectRole)
     box.exec()
     return box.clickedButton() is accept
 

@@ -6,6 +6,8 @@ disabled here.
 
 from urllib.parse import urlparse
 
+from .i18n import text
+
 _LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
 
 
@@ -15,20 +17,20 @@ def normalize_base_url(url: str) -> str:
 
 
 def validate_base_url(url: str) -> str | None:
-    """Return a Persian error message, or None when the URL may be requested."""
+    """Return an error message, or None when the URL may be requested."""
     raw = normalize_base_url(url)
     if not raw:
-        return "نشانی پایه را وارد کنید."
+        return text("url.empty")
     parsed = urlparse(raw)
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-        return "نشانی باید با http:// یا https:// شروع شود."
+        return text("url.scheme")
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        return "کلید را داخل نشانی ننویسید؛ آن را فقط در فیلد کلید وارد کنید."
+        return text("url.secret")
     host = parsed.hostname
     if not host:
-        return "نام میزبان در نشانی پیدا نشد."
+        return text("url.host")
     if parsed.scheme == "http" and not is_loopback(host):
-        return "برای سرورهای غیر از localhost فقط https مجاز است."
+        return text("url.https")
     return None
 
 

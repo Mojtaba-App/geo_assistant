@@ -9,7 +9,13 @@ from geo_assistant.core.reply_text import (
     split_fenced,
 )
 from geo_assistant.core.urls import is_loopback, models_endpoint, validate_base_url
-from geo_assistant.utils.text import contains_rtl_letter, first_strong_direction
+from geo_assistant.utils.text import (
+    contains_rtl_letter,
+    first_strong_direction,
+    isolate_ltr_runs,
+    iter_bidi_chunks,
+    message_base_direction,
+)
 
 
 def test_url_rules() -> None:
@@ -32,6 +38,16 @@ def test_direction() -> None:
     assert first_strong_direction("123") == ""
     assert contains_rtl_letter("buffer لایه")
     assert not contains_rtl_letter("buffer")
+    mixed = "تعداد عارضه: 170050 | مجموع مساحت: 149,877,187.63 m² (14,987.7188 ha)"
+    assert message_base_direction(mixed) == "rtl"
+    kinds = [kind for kind, _chunk in iter_bidi_chunks(mixed)]
+    assert "rtl" in kinds
+    assert "ltr" in kinds
+    isolated = isolate_ltr_runs(mixed)
+    assert "\u2066" in isolated
+    assert "170050" in isolated
+    assert "14,987.7188 ha" in isolated
+    assert isolate_ltr_runs("print(1)") == "print(1)"
 
 
 def test_chat_response_and_fence() -> None:
@@ -96,6 +112,7 @@ def test_code_scan_flags_risk_and_accepts_plain_pyqgis() -> None:
     assert any("حذف فایل" in item for item in risky)
     assert any("eval" in item for item in risky)
     assert any("فرمان سیستم" in item for item in risky)
+    assert any("افزونه جلوی آن را نمی‌گیرد" in item for item in risky)
     assert scan_code("layer = iface.activeLayer()\nprint(layer.name())\n") == []
     assert scan_code("def broken(:\n")[0].startswith("خطای نحوی")
 
@@ -157,3 +174,49 @@ def test_render_plan_shows_the_toolbox_title() -> None:
         {"native:buffer": "Buffer"},
     )
     assert text.startswith("1. Buffer (native:buffer) — حریم بساز")
+
+
+def test_floating_frame_stays_above_the_taskbar() -> None:
+    from geo_assistant.core.frame_fit import fit_frame
+
+    left, top, width, height = fit_frame(100, 700, 420, 500, 0, 0, 1280, 720)
+    assert top + height <= 720
+    assert height == 500
+    assert left == 100
+    left, top, width, height = fit_frame(20, 10, 400, 900, 0, 0, 1280, 720)
+    assert height == 720
+    assert top == 0
+    assert width == 400
+
+
+def test_language_catalog_is_complete_and_english_stays_latin() -> None:
+    import string
+
+    from geo_assistant.core.i18n import catalog_pairs, digits, set_language, text
+    from geo_assistant.utils.text import contains_rtl_letter
+
+    pairs = catalog_pairs()
+    assert "button.generate" in pairs
+    assert "system.code" in pairs
+    for key, (persian, english) in pairs.items():
+        assert persian and english, key
+        assert not contains_rtl_letter(english), key
+        persian_fields = {
+            name for _, name, _, _ in string.Formatter().parse(persian) if name
+        }
+        english_fields = {
+            name for _, name, _, _ in string.Formatter().parse(english) if name
+        }
+        assert persian_fields == english_fields, key
+    assert set_language("de") == "fa"
+    assert set_language("en") == "en"
+    assert validate_base_url("") == "Enter a base URL."
+    assert digits(20) == "20"
+    assert "20" in text("timeout.connection", seconds=digits(20))
+    assert "VPN" in text("timeout.generation", seconds=digits(90))
+    assert not contains_rtl_letter(text("scan.file"))
+    assert "Persian" not in text("system.code")
+    assert "English" in text("system.code")
+    set_language("fa")
+    assert text("system.code").find("Persian") >= 0
+    assert digits(90) == "۹۰"

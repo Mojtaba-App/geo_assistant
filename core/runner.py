@@ -15,6 +15,7 @@ from qgis.core import (
 from qgis.utils import iface
 
 from .filter_history import FilterHistory
+from .i18n import text
 
 LOG_TAG = "Geo Assistant"
 _FILTERS = FilterHistory()
@@ -30,7 +31,7 @@ def run_console_code(source: str) -> tuple[bool, str]:
             exec(compile(source, "<geo_assistant>", "exec"), namespace, namespace)  # noqa: S102
     except Exception as exc:  # noqa: BLE001
         QgsMessageLog.logMessage(
-            f"اجرای کد ناموفق بود: {type(exc).__name__}",
+            text("log.run_failed", name=type(exc).__name__),
             LOG_TAG,
             Qgis.MessageLevel.Warning,
         )
@@ -38,7 +39,7 @@ def run_console_code(source: str) -> tuple[bool, str]:
     printed = buffer.getvalue().strip()
     if printed:
         return True, printed
-    return True, "کد بدون خروجی چاپ‌شده اجرا شد."
+    return True, text("run.silent")
 
 
 def map_context(layer: QgsVectorLayer | None, *, include_active: bool = False) -> str:
@@ -76,33 +77,33 @@ def layer_context(layer: QgsVectorLayer | None) -> str:
 def apply_subset(layer: QgsVectorLayer | None, expression: str) -> tuple[bool, str]:
     """Validate a QGIS expression and store it as the layer subset."""
     if not isinstance(layer, QgsVectorLayer):
-        return False, "یک لایهٔ برداری انتخاب کنید."
-    text = expression.strip()
+        return False, text("filter.need_layer")
+    source = expression.strip()
     previous = layer.subsetString()
-    if not text:
+    if not source:
         if layer.setSubsetString(""):
             _FILTERS.remember(layer.id(), previous)
-            return True, "فیلتر لایه برداشته شد."
-        return False, "برداشتن فیلتر ممکن نشد."
-    parsed = QgsExpression(text)
+            return True, text("filter.cleared")
+        return False, text("filter.clear_failed")
+    parsed = QgsExpression(source)
     if parsed.hasParserError():
         detail = parsed.parserErrorString().strip()
         extra = f" {detail}" if detail else ""
-        return False, f"عبارت نامعتبر است.{extra}"
-    if not layer.setSubsetString(text):
-        return False, "لایه این فیلتر را نپذیرفت."
+        return False, text("filter.invalid", detail=extra)
+    if not layer.setSubsetString(source):
+        return False, text("filter.rejected")
     _FILTERS.remember(layer.id(), previous)
-    return True, "فیلتر روی لایه اعمال شد."
+    return True, text("filter.applied")
 
 
 def restore_previous_subset(layer: QgsVectorLayer | None) -> tuple[bool, str]:
     """Put back the subset stored before the latest change on this layer."""
     if not isinstance(layer, QgsVectorLayer):
-        return False, "یک لایهٔ برداری انتخاب کنید."
+        return False, text("filter.need_layer")
     previous = _FILTERS.undo(layer.id())
     if previous is None:
-        return False, "فیلتر قبلی برای این لایه ذخیره نشده است."
+        return False, text("filter.none")
     if layer.setSubsetString(previous):
-        return True, "فیلتر قبلی برگردانده شد."
+        return True, text("filter.restored")
     _FILTERS.remember(layer.id(), previous)
-    return False, "برگرداندن فیلتر ممکن نشد."
+    return False, text("filter.restore_failed")

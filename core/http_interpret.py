@@ -1,4 +1,4 @@
-"""Turn an HTTP ``/models`` response into a Persian result.
+"""Turn an HTTP ``/models`` response into a result in the active language.
 
 This module does not import QGIS or Qt, so it can be tested on its own.
 The API key is used only to redact it from a server message.
@@ -6,6 +6,7 @@ The API key is used only to redact it from a server message.
 
 import json
 
+from .i18n import digits, text
 from .notices import connection_timeout_message
 
 _SECRET_MIN_LENGTH = 8
@@ -17,19 +18,19 @@ def interpret_models_http(
     transport: str | None,
     api_key: str,
 ) -> tuple[bool, str, list[str]]:
-    """Return success, a Persian message, and model ids.
+    """Return success, a message, and model ids.
 
     ``transport`` is a short token from the network layer, or None when the
     socket itself reported no error. HTTP status wins when the server replied.
     """
     safe_body = _redact(body, api_key).lstrip("\ufeff")
     if transport == "canceled":
-        return False, "آزمایش اتصال لغو شد.", []
+        return False, text("http.canceled"), []
     if status is not None and status >= 100:
         return _from_status(status, safe_body)
     if transport:
         return False, _transport_message(transport), []
-    return False, "پاسخی از سرور نرسید. نشانی و اتصال شبکه را بررسی کنید.", []
+    return False, text("http.none"), []
 
 
 def parse_model_ids(payload: object) -> list[str]:
@@ -50,28 +51,18 @@ def parse_model_ids(payload: object) -> list[str]:
 
 def _from_status(status: int, body: str) -> tuple[bool, str, list[str]]:
     if status in {401, 403}:
-        return (
-            False,
-            (
-                "دسترسی رد شد. کلید API را بررسی کنید. "
-                "برای سرور محلی کلید می‌تواند خالی باشد."
-            ),
-            [],
-        )
+        return False, text("http.auth"), []
     if status == 404:
-        return (
-            False,
-            ("مسیر models پیدا نشد. نشانی پایه را معمولاً تا /v1 وارد کنید."),
-            [],
-        )
+        return False, text("http.not_found"), []
     if status == 429:
-        return False, "تعداد درخواست زیاد بود. کمی بعد دوباره تست کنید.", []
+        return False, text("http.rate"), []
+    code = digits(status)
     if status >= 500:
-        return False, f"سرور خطا داد (کد {status}). کمی بعد دوباره تست کنید.", []
+        return False, text("http.server", status=code), []
     if status < 200 or status >= 300:
         detail = _error_detail(body)
         extra = f" {detail}" if detail else ""
-        return False, f"سرور درخواست را رد کرد (کد {status}).{extra}", []
+        return False, text("http.rejected", status=code, extra=extra), []
     return _parse_success(body)
 
 
@@ -79,43 +70,32 @@ def _parse_success(body: str) -> tuple[bool, str, list[str]]:
     stripped = body.lstrip()
     lowered = stripped.lower()
     if lowered.startswith(("<!doctype", "<html")):
-        return False, "پاسخ، فهرست مدل نبود. نشانی پایه را تا /v1 بررسی کنید.", []
+        return False, text("http.html"), []
     if not stripped:
-        return (
-            True,
-            "اتصال برقرار شد، اما پاسخ خالی بود. نام مدل را خودتان بنویسید.",
-            [],
-        )
+        return True, text("http.empty"), []
     try:
         payload = json.loads(stripped)
     except json.JSONDecodeError:
-        return False, "سرور پاسخ JSON معتبر نداد. نشانی پایه را بررسی کنید.", []
+        return False, text("http.json"), []
     model_ids = parse_model_ids(payload)
     if model_ids:
-        return True, f"اتصال برقرار شد. {len(model_ids)} مدل دریافت شد.", model_ids
-    return (
-        True,
-        "اتصال برقرار شد، اما فهرستی از مدل‌ها در پاسخ نبود. نام مدل را خودتان بنویسید.",
-        [],
-    )
+        return True, text("http.connected", count=digits(len(model_ids))), model_ids
+    return True, text("http.no_list"), []
 
 
 def _transport_message(transport: str) -> str:
     messages = {
         "timeout": connection_timeout_message(),
-        "refused": "سرور اتصال را نپذیرفت. سرویس را روشن کنید و نشانی را بررسی کنید.",
-        "dns": "میزبان پیدا نشد. نشانی پایه را بررسی کنید.",
-        "ssl": "گواهی SSL تأیید نشد. بررسی گواهی در QGIS خاموش نمی‌شود.",
-        "auth": "دسترسی رد شد. کلید API را بررسی کنید. برای سرور محلی کلید می‌تواند خالی باشد.",
-        "not_found": "مسیر models پیدا نشد. نشانی پایه را معمولاً تا /v1 وارد کنید.",
-        "redirect": "تغییر مسیر نشانی نامعتبر بود. نشانی پایه را بررسی کنید.",
-        "proxy": "اتصال از طریق پروکسی QGIS برقرار نشد. تنظیم پروکسی را بررسی کنید.",
-        "server": "سرور خطا داد. کمی بعد دوباره تست کنید.",
+        "refused": text("http.refused"),
+        "dns": text("http.dns"),
+        "ssl": text("http.ssl"),
+        "auth": text("http.auth"),
+        "not_found": text("http.not_found"),
+        "redirect": text("http.redirect"),
+        "proxy": text("http.proxy"),
+        "server": text("http.server_short"),
     }
-    return messages.get(
-        transport,
-        "اتصال برقرار نشد. نشانی، پروکسی QGIS و روشن بودن سرور را بررسی کنید.",
-    )
+    return messages.get(transport, text("http.generic"))
 
 
 def _collect(value: object, found: list[str]) -> None:
@@ -157,6 +137,11 @@ def _error_detail(body: str) -> str:
     if len(message) > 160:
         message = message[:157] + "…"
     return message
+
+
+def redact_secret(value: str, secret: str) -> str:
+    """Hide a key before a response body is kept for a language switch."""
+    return _redact(value, secret)
 
 
 def _redact(text: str, secret: str) -> str:

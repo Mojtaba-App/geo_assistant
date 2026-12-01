@@ -11,6 +11,8 @@ from qgis.PyQt.QtCore import QByteArray, QObject, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
 from .connection_test import _reply_error, _status_code, _transport_token
+from .http_interpret import redact_secret
+from .i18n import text
 from .notices import GENERATION_TIMEOUT_S, generation_timeout_message
 from .reply_text import interpret_chat_http
 from .urls import models_endpoint, validate_base_url
@@ -18,24 +20,20 @@ from .urls import models_endpoint, validate_base_url
 LOG_TAG = "Geo Assistant"
 _TIMEOUT_MS = GENERATION_TIMEOUT_S * 1000
 
-CODE_SYSTEM = (
-    "You write PyQGIS for the QGIS Python console. "
-    "The code may use iface and qgis.core. "
-    "Return exactly one python fenced block, then a short Persian explanation. "
-    "Do not suggest deleting files."
-)
-EXPRESSION_SYSTEM = (
-    "You write one QGIS expression. "
-    "Return the expression in one text fenced block, then a short Persian explanation. "
-    "Do not return Python."
-)
-PROCESSING_SYSTEM = (
-    "You suggest installed QGIS Processing algorithms and the order of analysis steps. "
-    "Use only algorithm ids that appear in the catalog inside the user message. "
-    "Return one text fenced block. Each line is: algorithm_id — short Persian reason. "
-    "Put a short Persian overview before the fence. "
-    "Do not invent ids, do not return Python, and do not say the tools were executed."
-)
+
+def code_system() -> str:
+    """System instruction whose explanation language follows the interface."""
+    return text("system.code")
+
+
+def expression_system() -> str:
+    """System instruction for one QGIS expression."""
+    return text("system.expression")
+
+
+def processing_system() -> str:
+    """System instruction that may only cite installed algorithm ids."""
+    return text("system.processing")
 
 
 class ChatClient(QObject):
@@ -48,6 +46,7 @@ class ChatClient(QObject):
         super().__init__(parent)
         self._reply: QNetworkReply | None = None
         self._api_key = ""
+        self._notice: tuple[object, ...] | None = None
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_timeout)
@@ -57,16 +56,18 @@ class ChatClient(QObject):
     ) -> None:
         """Start one completion. A previous request from this object is aborted."""
         self.abort()
+        self._notice = None
         self._api_key = api_key
         error = validate_base_url(base_url)
         if error:
+            self._notice = ("url", base_url)
             self._finish_now(False, error, "")
             return
         if not model.strip():
-            self._finish_now(False, "نام مدل این تب را وارد کنید.", "")
+            self._fail("chat.no_model")
             return
         if not user_text.strip():
-            self._finish_now(False, "متن درخواست را بنویسید.", "")
+            self._fail("chat.no_prompt")
             return
         endpoint = _chat_endpoint(base_url)
         request = QNetworkRequest(QUrl(endpoint))
@@ -88,7 +89,7 @@ class ChatClient(QObject):
             request.setRawHeader(b"Authorization", b"Bearer " + api_key.encode("utf-8"))
         manager = QgsNetworkAccessManager.instance()
         if manager is None:
-            self._finish_now(False, "دسترسی شبکه‌ی QGIS در دسترس نیست.", "")
+            self._fail("chat.no_network")
             return
         payload = {
             "model": model.strip(),
@@ -107,7 +108,7 @@ class ChatClient(QObject):
         self._timer.start(_TIMEOUT_MS)
         host = urlparse(endpoint).hostname or ""
         QgsMessageLog.logMessage(
-            f"درخواست تولید به {host}", LOG_TAG, Qgis.MessageLevel.Info
+            text("log.generate", host=host), LOG_TAG, Qgis.MessageLevel.Info
         )
 
     def abort(self) -> None:
@@ -134,23 +135,28 @@ class ChatClient(QObject):
         if self._reply is None:
             return
         self.abort()
+        self._notice = ("timeout",)
         self.finished.emit(False, generation_timeout_message(), "")
 
     def _on_upload(self, sent: int, total: int) -> None:
         if self.sender() is not self._reply or total <= 0:
             return
         if sent < total:
-            self.progressed.emit(sent / total, "در حال فرستادن درخواست…")
+            self.progressed.emit(sent / total, "progress.send")
             return
-        self.progressed.emit(-1.0, "منتظر پاسخ مدل…")
+        self.progressed.emit(-1.0, "progress.wait")
 
     def _on_download(self, received: int, total: int) -> None:
         if self.sender() is not self._reply:
             return
         if total > 0:
-            self.progressed.emit(min(1.0, received / total), "در حال دریافت پاسخ…")
+            self.progressed.emit(min(1.0, received / total), "progress.receive")
         elif received > 0:
-            self.progressed.emit(-1.0, "در حال دریافت پاسخ…")
+            self.progressed.emit(-1.0, "progress.receive")
+
+    def _fail(self, key: str) -> None:
+        self._notice = ("key", key)
+        self._finish_now(False, text(key), "")
 
     def _finish_now(self, ok: bool, message: str, content: str) -> None:
         self._api_key = ""
@@ -168,14 +174,38 @@ class ChatClient(QObject):
         api_key = self._api_key
         self._api_key = ""
         reply.deleteLater()
-        ok, message, content = interpret_chat_http(status, body, transport, api_key)
+        safe = redact_secret(body, api_key)
+        self._notice = ("http", status, transport, safe)
+        ok, message, content = interpret_chat_http(status, safe, transport, "")
         level = Qgis.MessageLevel.Info if ok else Qgis.MessageLevel.Warning
         QgsMessageLog.logMessage(
-            f"نتیجهٔ تولید: وضعیت={status} انتقال={transport}",
+            text("log.generate_result", status=status, transport=transport),
             LOG_TAG,
             level,
         )
         self.finished.emit(ok, message, content)
+
+    def last_message(self) -> str | None:
+        """Render the latest generation status in the active language."""
+        notice = self._notice
+        if notice is None:
+            return None
+        if notice[0] == "timeout":
+            return generation_timeout_message()
+        if notice[0] == "key":
+            return text(str(notice[1]))
+        if notice[0] == "url":
+            return validate_base_url(str(notice[1])) or text("status.need_connection")
+        if notice[0] != "http":
+            return None
+        _kind, status, transport, safe = notice
+        _ok, message, _content = interpret_chat_http(
+            status if isinstance(status, int) else None,
+            str(safe),
+            transport if isinstance(transport, str) else None,
+            "",
+        )
+        return message
 
 
 def _chat_endpoint(base_url: str) -> str:

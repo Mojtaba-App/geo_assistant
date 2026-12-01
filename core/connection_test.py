@@ -10,7 +10,8 @@ from qgis.core import Qgis, QgsMessageLog, QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
-from .http_interpret import interpret_models_http
+from .http_interpret import interpret_models_http, redact_secret
+from .i18n import text
 from .notices import CONNECTION_TIMEOUT_S, connection_timeout_message
 from .urls import models_endpoint, validate_base_url
 
@@ -29,6 +30,7 @@ class ConnectionTester(QObject):
         super().__init__(parent)
         self._reply: QNetworkReply | None = None
         self._api_key = ""
+        self._notice: tuple[object, ...] | None = None
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._on_timeout)
@@ -36,6 +38,7 @@ class ConnectionTester(QObject):
     def start(self, base_url: str, api_key: str) -> None:
         """Start one test. A previous test from this object is aborted."""
         self.abort()
+        self._notice = None
         self._api_key = api_key
         error = validate_base_url(base_url)
         if error:
@@ -60,7 +63,7 @@ class ConnectionTester(QObject):
         manager = QgsNetworkAccessManager.instance()
         if manager is None:
             self._api_key = ""
-            self.finished.emit(False, "دسترسی شبکه‌ی QGIS در دسترس نیست.", [])
+            self.finished.emit(False, text("chat.no_network"), [])
             return
         reply = manager.get(request)
         self._reply = reply
@@ -69,7 +72,7 @@ class ConnectionTester(QObject):
         self._timer.start(_TIMEOUT_MS)
         host = urlparse(endpoint).hostname or ""
         QgsMessageLog.logMessage(
-            f"آزمایش اتصال به {host}", LOG_TAG, Qgis.MessageLevel.Info
+            text("log.test", host=host), LOG_TAG, Qgis.MessageLevel.Info
         )
 
     def abort(self) -> None:
@@ -95,17 +98,16 @@ class ConnectionTester(QObject):
         if self._reply is None:
             return
         self.abort()
+        self._notice = ("timeout",)
         self.finished.emit(False, connection_timeout_message(), [])
 
     def _on_download(self, received: int, total: int) -> None:
         if self.sender() is not self._reply:
             return
         if total > 0:
-            self.progressed.emit(
-                min(1.0, received / total), "در حال دریافت فهرست مدل‌ها…"
-            )
+            self.progressed.emit(min(1.0, received / total), "progress.models")
         elif received > 0:
-            self.progressed.emit(-1.0, "در حال دریافت فهرست مدل‌ها…")
+            self.progressed.emit(-1.0, "progress.models")
 
     def _on_finished(self) -> None:
         self._timer.stop()
@@ -119,14 +121,34 @@ class ConnectionTester(QObject):
         api_key = self._api_key
         self._api_key = ""
         reply.deleteLater()
-        ok, message, model_ids = interpret_models_http(status, body, transport, api_key)
+        safe = redact_secret(body, api_key)
+        self._notice = ("http", status, transport, safe)
+        ok, message, model_ids = interpret_models_http(status, safe, transport, "")
         level = Qgis.MessageLevel.Info if ok else Qgis.MessageLevel.Warning
         QgsMessageLog.logMessage(
-            f"نتیجهٔ آزمایش اتصال: وضعیت={status} انتقال={transport}",
+            text("log.test_result", status=status, transport=transport),
             LOG_TAG,
             level,
         )
         self.finished.emit(ok, message, model_ids)
+
+    def last_message(self) -> str | None:
+        """Render the latest test result in the active language."""
+        notice = self._notice
+        if notice is None:
+            return None
+        if notice[0] == "timeout":
+            return connection_timeout_message()
+        if notice[0] != "http":
+            return None
+        _kind, status, transport, safe = notice
+        _ok, message, _models = interpret_models_http(
+            status if isinstance(status, int) else None,
+            str(safe),
+            transport if isinstance(transport, str) else None,
+            "",
+        )
+        return message
 
 
 def _status_code(reply: QNetworkReply) -> int | None:
