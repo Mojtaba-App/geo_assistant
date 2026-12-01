@@ -29,6 +29,13 @@ EXPRESSION_SYSTEM = (
     "Return the expression in one text fenced block, then a short Persian explanation. "
     "Do not return Python."
 )
+PROCESSING_SYSTEM = (
+    "You suggest installed QGIS Processing algorithms and the order of analysis steps. "
+    "Use only algorithm ids that appear in the catalog inside the user message. "
+    "Return one text fenced block. Each line is: algorithm_id — short Persian reason. "
+    "Put a short Persian overview before the fence. "
+    "Do not invent ids, do not return Python, and do not say the tools were executed."
+)
 
 
 class ChatClient(QObject):

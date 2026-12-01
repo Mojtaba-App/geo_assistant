@@ -1,4 +1,4 @@
-"""Load and save the two model connections.
+"""Load and save each tab's model connection.
 
 The API key is stored with QgsAuthManager. If that store is unavailable, the
 user is asked before the key is written to QgsSettings. The key is never logged.
@@ -16,6 +16,8 @@ from .urls import normalize_base_url
 LOG_TAG = "Geo Assistant"
 PROFILE_CODE = "code"
 PROFILE_EXPRESSION = "expression"
+PROFILE_PROCESSING = "processing"
+_PROFILE_IDS = (PROFILE_CODE, PROFILE_EXPRESSION, PROFILE_PROCESSING)
 _LEGACY_URL = "geo_assistant/base_url"
 _LEGACY_MODEL = "geo_assistant/model"
 _LEGACY_KEY = "geo_assistant/api_key"
@@ -49,7 +51,7 @@ def unlock_secrets_if_needed() -> None:
         return
     settings = QgsSettings()
     needs_password = False
-    for profile_id in (PROFILE_CODE, PROFILE_EXPRESSION):
+    for profile_id in _PROFILE_IDS:
         if _text(settings, _flag_key(profile_id)) == "auth":
             needs_password = True
             break
@@ -82,7 +84,7 @@ def save_profile(draft: ProfileDraft, parent: QWidget | None) -> str:
     settings.setValue(_url_key(draft.profile_id), normalize_base_url(draft.base_url))
     settings.setValue(_model_key(draft.profile_id), draft.model.strip())
     warning = _save_key(settings, draft, parent)
-    _clear_legacy_if_both_saved(settings)
+    _clear_legacy_if_saved(settings)
     return warning
 
 
@@ -131,10 +133,9 @@ def _read_stored_key(
     return "", ""
 
 
-def _clear_legacy_if_both_saved(settings: QgsSettings) -> None:
-    code_flag = _text(settings, _flag_key(PROFILE_CODE))
-    expression_flag = _text(settings, _flag_key(PROFILE_EXPRESSION))
-    if code_flag and expression_flag:
+def _clear_legacy_if_saved(settings: QgsSettings) -> None:
+    saved = [_text(settings, _flag_key(profile_id)) for profile_id in _PROFILE_IDS]
+    if all(saved):
         settings.remove(_LEGACY_URL)
         settings.remove(_LEGACY_MODEL)
         settings.remove(_LEGACY_KEY)

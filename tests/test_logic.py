@@ -2,6 +2,7 @@
 
 from geo_assistant.core.code_scan import scan_code
 from geo_assistant.core.http_interpret import interpret_models_http
+from geo_assistant.core.processing_plan import processing_steps, render_plan
 from geo_assistant.core.reply_text import (
     expression_from_reply,
     interpret_chat_http,
@@ -72,6 +73,22 @@ def test_timeout_messages_name_the_limit_and_vpn() -> None:
     _ok, canceled, _models = interpret_models_http(None, "", "canceled", "")
     assert "لغو" in canceled
     assert "VPN" not in canceled
+
+
+def test_processing_plan_keeps_order_and_ignores_prose() -> None:
+    text = (
+        "اول محدوده را آماده کنید.\n"
+        "```text\n"
+        "1. native:buffer — حریم بساز\n"
+        "native:clip — برش بزن\n"
+        "not an id\n"
+        "native:buffer — تکرار\n"
+        "```"
+    )
+    steps, overview = processing_steps(text)
+    assert steps == [("native:buffer", "حریم بساز"), ("native:clip", "برش بزن")]
+    assert "محدوده" in overview
+    assert render_plan(steps).splitlines()[0].startswith("1. native:buffer")
 
 
 def test_code_scan_flags_risk_and_accepts_plain_pyqgis() -> None:

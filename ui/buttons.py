@@ -13,6 +13,7 @@ _ICONS = {
     "clear": QStyle.StandardPixmap.SP_TrashIcon,
     "cancel": QStyle.StandardPixmap.SP_DialogCancelButton,
     "filter": QStyle.StandardPixmap.SP_DialogApplyButton,
+    "toolbox": QStyle.StandardPixmap.SP_DirIcon,
 }
 _LIGHT = {
     "test": "#0d47a1",
@@ -23,6 +24,7 @@ _LIGHT = {
     "clear": "#b71c1c",
     "cancel": "#b71c1c",
     "filter": "#00695c",
+    "toolbox": "#01579b",
 }
 _DARK = {
     "test": "#90caf9",
@@ -33,6 +35,7 @@ _DARK = {
     "clear": "#ef9a9a",
     "cancel": "#ef9a9a",
     "filter": "#80cbc4",
+    "toolbox": "#81d4fa",
 }
 
 

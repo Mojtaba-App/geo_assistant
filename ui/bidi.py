@@ -8,8 +8,12 @@ from qgis.PyQt.QtWidgets import QLabel, QWidget
 
 from ..utils.text import contains_rtl_letter, first_strong_direction
 
-_RED_DARK = "#ff8a80"
-_RED_LIGHT = "#c62828"
+_RED_DARK = "#ffb4ab"
+_RED_LIGHT = "#991b1b"
+_GUIDE_DARK = "#d7e6ff"
+_GUIDE_LIGHT = "#0c3f78"
+_GUIDE_GROUND_DARK = "#1b2838"
+_GUIDE_GROUND_LIGHT = "#e7f0fb"
 
 
 def force_ltr(widget: QWidget) -> None:
@@ -45,29 +49,60 @@ def align_persian(widget: QWidget, top: bool = False) -> None:
     _apply_document_direction(widget, Qt.LayoutDirection.RightToLeft)
 
 
-def set_rtl_label(label: QLabel, text: str, top: bool = False) -> None:
+def set_rtl_label(
+    label: QLabel, text: str, top: bool = False, color: str | None = None
+) -> None:
     """Show a Persian sentence right-aligned, even when the desktop is left to right."""
     label.setTextFormat(Qt.TextFormat.RichText)
-    label.setText(rtl_tooltip(text))
+    label.setText(_rtl_html(text, color))
     align_persian(label, top=top)
 
 
 def rtl_tooltip(text: str) -> str:
     """Rich-text tooltip so Persian help is right-aligned on a left-to-right desktop."""
+    return _rtl_html(text, None)
+
+
+def message_color(widget: QWidget) -> str:
+    """Red that stays readable on the dock background."""
+    return _RED_DARK if _window_is_dark(widget) else _RED_LIGHT
+
+
+def apply_status_color(label: QLabel, tone: str) -> str:
+    """Color a status line. ``guide`` is blue, so model text is not red or pink."""
+    dark = _window_is_dark(label)
+    if tone == "guide":
+        color = _GUIDE_DARK if dark else _GUIDE_LIGHT
+        ground = _GUIDE_GROUND_DARK if dark else _GUIDE_GROUND_LIGHT
+        label.setStyleSheet(
+            "QLabel {"
+            f" color: {color}; background: {ground};"
+            " border-radius: 6px; padding: 6px 8px;"
+            "}"
+        )
+        return color
+    if tone == "alert":
+        color = _RED_DARK if dark else _RED_LIGHT
+    else:
+        color = label.palette().color(QPalette.ColorRole.WindowText).name()
+    label.setStyleSheet(f"color: {color}; background: transparent;")
+    return color
+
+
+def _rtl_html(text: str, color: str | None) -> str:
     safe = html.escape(text).replace("\n", "<br/>")
-    return f'<div dir="rtl" align="right">{safe}</div>'
+    style = f' style="color: {color};"' if color else ""
+    return f'<div dir="rtl" align="right"{style}>{safe}</div>'
 
 
 def apply_message_color(label: QLabel) -> None:
     """Paint a status or warning label red, lighter on a dark theme."""
-    color = _RED_DARK if _window_is_dark(label) else _RED_LIGHT
-    label.setStyleSheet(f"color: {color}; background: transparent;")
+    label.setStyleSheet(f"color: {message_color(label)}; background: transparent;")
 
 
 def message_label_qss(widget: QWidget) -> str:
     """Stylesheet that colors warning text inside a dialog, not its buttons."""
-    color = _RED_DARK if _window_is_dark(widget) else _RED_LIGHT
-    return f"QLabel {{ color: {color}; }}"
+    return f"QLabel {{ color: {message_color(widget)}; }}"
 
 
 def _window_is_dark(widget: QWidget) -> bool:
