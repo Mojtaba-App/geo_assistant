@@ -15,6 +15,11 @@ def first_strong_direction(text: str) -> str:
     return ""
 
 
+def contains_rtl_letter(text: str) -> bool:
+    """Return True when the text contains any Arabic, Persian, or Hebrew letter."""
+    return any(_is_rtl_letter(char) for char in text)
+
+
 def _is_rtl_letter(char: str) -> bool:
     code = ord(char)
     return (

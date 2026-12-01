@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import (
     QDockWidget,
     QGridLayout,
     QLabel,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QShortcut,
@@ -19,14 +20,21 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from .core.chat_client import CODE_SYSTEM, EXPRESSION_SYSTEM, ChatClient
+from .core.code_scan import scan_code
 from .core.profiles import PROFILE_CODE, PROFILE_EXPRESSION, unlock_secrets_if_needed
+from .core.reply_text import expression_from_reply, split_fenced
+from .core.runner import apply_subset, layer_context, run_console_code
 from .ui.bidi import (
     align_persian,
     apply_message_color,
     apply_widget_direction,
     bind_direction,
+    message_label_qss,
     rtl_tooltip,
+    set_rtl_label,
 )
+from .ui.buttons import restyle_buttons, style_button
 from .ui.connection_box import ConnectionBox
 
 
@@ -39,6 +47,7 @@ class AssistantTab(QWidget):
         connection_title: str,
         hint: str,
         action_text: str,
+        action_role: str,
         with_layer: bool = False,
         parent: QWidget | None = None,
     ) -> None:
@@ -52,7 +61,7 @@ class AssistantTab(QWidget):
         self.layer_combo: QgsMapLayerComboBox | None = None
         if with_layer:
             layer_label = QLabel("لایه:")
-            align_persian(layer_label)
+            set_rtl_label(layer_label, "لایه:")
             layout.addWidget(layer_label)
             self.layer_combo = QgsMapLayerComboBox()
             self.layer_combo.setFilters(Qgis.LayerFilter.VectorLayer)
@@ -63,7 +72,7 @@ class AssistantTab(QWidget):
         self.prompt = QPlainTextEdit()
         self.prompt.setPlaceholderText(hint)
         self.prompt.setMinimumHeight(64)
-        bind_direction(self.prompt, "rtl", top=True)
+        bind_direction(self.prompt, "rtl", top=True, rtl_if_present=True)
 
         self.output = QPlainTextEdit()
         self.output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
@@ -85,32 +94,25 @@ class AssistantTab(QWidget):
         self.action_button = QPushButton(action_text)
         self.copy_button = QPushButton("کپی")
         self.clear_button = QPushButton("پاک کردن")
+        self.action_role = action_role
         actions = QGridLayout()
-        buttons = (
-            self.generate_button,
-            self.action_button,
-            self.copy_button,
-            self.clear_button,
+        styled = (
+            (self.generate_button, "generate"),
+            (self.action_button, action_role),
+            (self.copy_button, "copy"),
+            (self.clear_button, "clear"),
         )
-        for index, button in enumerate(buttons):
+        for index, (button, role) in enumerate(styled):
             button.setAutoDefault(False)
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            style_button(button, role)
             actions.addWidget(button, index // 2, index % 2)
         layout.addLayout(actions)
 
-        self.copy_button.clicked.connect(self.copy_output)
-        self.clear_button.clicked.connect(self.clear)
         self.copy_button.setToolTip(rtl_tooltip("متن خروجی را در حافظه کپی می‌کند"))
         self.clear_button.setToolTip(
             rtl_tooltip("درخواست و خروجی همین تب را پاک می‌کند")
         )
-
-    def copy_output(self) -> None:
-        QApplication.clipboard().setText(self.output.toPlainText())
-
-    def clear(self) -> None:
-        self.prompt.clear()
-        self.output.clear()
 
     def abort_connection_test(self) -> None:
         self.connection.abort()
@@ -130,6 +132,8 @@ class GeoAssistantDockWidget(QDockWidget):
         self.setObjectName("GeoAssistantDockWidget")
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         unlock_secrets_if_needed()
+        self._generating = False
+        self._busy_tab: AssistantTab | None = None
 
         body = QWidget()
         body.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -141,7 +145,7 @@ class GeoAssistantDockWidget(QDockWidget):
         heading_font = self.heading.font()
         heading_font.setBold(True)
         self.heading.setFont(heading_font)
-        align_persian(self.heading)
+        set_rtl_label(self.heading, "دستیار هوشمند مکانی")
         layout.addWidget(self.heading)
 
         self.code_tab = AssistantTab(
@@ -149,12 +153,14 @@ class GeoAssistantDockWidget(QDockWidget):
             "اتصال مدل کد",
             "درخواست خود را بنویسید… مثلاً: مساحت هر عارضه را محاسبه کن",
             "اجرا",
+            "run",
         )
         self.expression_tab = AssistantTab(
             PROFILE_EXPRESSION,
             "اتصال مدل عبارت",
             "شرط یا محاسبه را بنویسید… مثلاً: عوارض با جمعیت بیش از ۱۰۰۰",
             "اعمال فیلتر",
+            "filter",
             with_layer=True,
         )
 
@@ -167,41 +173,201 @@ class GeoAssistantDockWidget(QDockWidget):
 
         self.status = QLabel("آماده")
         self.status.setWordWrap(True)
-        align_persian(self.status, top=True)
-        apply_message_color(self.status)
+        self.set_status("آماده")
         layout.addWidget(self.status)
 
         for tab in (self.code_tab, self.expression_tab):
             tab.connection.reported.connect(self.set_status)
-            tab.generate_button.clicked.connect(self.not_ready)
-            tab.action_button.clicked.connect(self.not_ready)
-            tab.generate_button.setToolTip(rtl_tooltip("تولید هنوز فعال نشده است"))
-            tab.action_button.setToolTip(rtl_tooltip("اجرا هنوز فعال نشده است"))
+            tab.generate_button.clicked.connect(self.generate)
+            tab.action_button.clicked.connect(self.run_action)
+            tab.copy_button.clicked.connect(self.copy_output)
+            tab.clear_button.clicked.connect(self.clear_current)
+            tab.generate_button.setToolTip(
+                rtl_tooltip(
+                    "درخواست را با مدل همین تب به کد یا عبارت تبدیل می‌کند. میانبر Ctrl+Enter"
+                )
+            )
+            action_tip = (
+                "کد خروجی را پس از تأیید شما اجرا می‌کند. این بررسی جعبهٔ امن نیست."
+                if tab is self.code_tab
+                else "عبارت خروجی را پس از بررسی، فیلتر لایه می‌کند. متن خالی فیلتر را برمی‌دارد."
+            )
+            tab.action_button.setToolTip(rtl_tooltip(action_tip))
+
+        self._chat = ChatClient(self)
+        self._chat.finished.connect(self._on_chat_finished)
 
         cancel = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
         cancel.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-        cancel.activated.connect(self.abort_tests)
+        cancel.activated.connect(self.abort_work)
+        for sequence in (
+            QKeySequence(Qt.Modifier.CTRL | Qt.Key.Key_Return),
+            QKeySequence(Qt.Modifier.CTRL | Qt.Key.Key_Enter),
+        ):
+            shortcut = QShortcut(sequence, self)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(self.generate)
 
         self.setWidget(body)
 
     def set_status(self, text: str) -> None:
-        self.status.setText(text)
-        align_persian(self.status, top=True)
+        set_rtl_label(self.status, text, top=True)
         apply_message_color(self.status)
+        align_persian(self.status, top=True)
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
             apply_message_color(self.status)
+            restyle_buttons(self)
 
-    def not_ready(self) -> None:
-        self.set_status("این بخش در گام بعد فعال می‌شود.")
+    def generate(self) -> None:
+        """Ask the current tab's model to write code or an expression."""
+        if self._generating:
+            self._cancel_generate()
+            return
+        tab = self._current_tab()
+        prompt = tab.prompt.toPlainText().strip()
+        if not prompt:
+            self.set_status("متن درخواست را بنویسید.")
+            return
+        base_url = tab.connection.base_url.text().strip()
+        model = tab.connection.model.currentText().strip()
+        if not base_url or not model:
+            self.set_status("نشانی و نام مدل همین تب را وارد کنید.")
+            return
+        system = CODE_SYSTEM if tab is self.code_tab else EXPRESSION_SYSTEM
+        if tab.layer_combo is not None:
+            prompt += layer_context(tab.layer_combo.currentLayer())
+        self._generating = True
+        self._busy_tab = tab
+        self._set_generate_busy(True)
+        self.set_status("در حال تولید…")
+        self._chat.start(
+            base_url,
+            tab.connection.api_key.text().strip(),
+            model,
+            prompt,
+            system,
+        )
 
-    def abort_tests(self) -> None:
+    def run_action(self) -> None:
+        """Run reviewed code, or apply the expression as a layer filter."""
+        tab = self._current_tab()
+        text = tab.output.toPlainText().strip()
+        if tab is self.code_tab:
+            self._run_code(text)
+            return
+        layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
+        ok, message = apply_subset(layer, text)
+        self.set_status(message)
+        if not ok:
+            return
+
+    def copy_output(self) -> None:
+        text = self._current_tab().output.toPlainText()
+        if not text.strip():
+            self.set_status("چیزی برای کپی نیست.")
+            return
+        QApplication.clipboard().setText(text)
+        self.set_status("خروجی در حافظه کپی شد.")
+
+    def clear_current(self) -> None:
+        tab = self._current_tab()
+        tab.prompt.clear()
+        tab.output.clear()
+        self.set_status("درخواست و خروجی پاک شد.")
+
+    def abort_work(self) -> None:
         self.code_tab.abort_connection_test()
         self.expression_tab.abort_connection_test()
+        if self._generating:
+            self._cancel_generate()
 
     def closeEvent(self, event) -> None:
-        self.abort_tests()
+        self.abort_work()
         self.closingPlugin.emit()
         event.accept()
+
+    def _on_chat_finished(self, ok: bool, message: str, content: str) -> None:
+        tab = self._busy_tab
+        self._generating = False
+        self._set_generate_busy(False)
+        if not ok or tab is None:
+            self.set_status(message)
+            return
+        if tab is self.code_tab:
+            code, explanation = split_fenced(content)
+            tab.output.setPlainText(code)
+            self.set_status(
+                explanation or "کد در خروجی قرار گرفت. پیش از اجرا آن را بخوانید."
+            )
+            return
+        expression, explanation = expression_from_reply(content)
+        tab.output.setPlainText(expression)
+        self.set_status(explanation or "عبارت در خروجی قرار گرفت.")
+
+    def _run_code(self, source: str) -> None:
+        if not source:
+            self.set_status("اول کد را تولید کنید یا در خروجی بنویسید.")
+            return
+        warnings = scan_code(source)
+        if warnings and warnings[0].startswith("خطای نحوی"):
+            self.set_status(warnings[0])
+            return
+        if not self._confirm_run(warnings):
+            self.set_status("اجرا لغو شد.")
+            return
+        ok, report = run_console_code(source)
+        self._show_report(ok, report)
+
+    def _confirm_run(self, warnings: list[str]) -> bool:
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning if warnings else QMessageBox.Icon.Question)
+        box.setWindowTitle("اجرای کد")
+        box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setStyleSheet(message_label_qss(box))
+        lines = [
+            "کد روی همین پروژه و در نخ اصلی QGIS اجرا می‌شود.",
+            "این بررسی جعبهٔ امن نیست. بهتر است روی یک کپی از داده کار کنید.",
+        ]
+        if warnings:
+            lines.append("")
+            lines.extend(warnings)
+        box.setText("\n".join(lines))
+        accept = box.addButton("اجرا", QMessageBox.ButtonRole.AcceptRole)
+        box.addButton("انصراف", QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return box.clickedButton() is accept
+
+    def _show_report(self, ok: bool, report: str) -> None:
+        summary = "کد اجرا شد." if ok else "اجرای کد خطا داد."
+        self.set_status(summary if len(report) > 180 else report)
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Information if ok else QMessageBox.Icon.Critical)
+        box.setWindowTitle("نتیجهٔ اجرا")
+        box.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        box.setText(summary)
+        box.setDetailedText(report)
+        box.setStyleSheet(message_label_qss(box))
+        box.exec()
+
+    def _cancel_generate(self) -> None:
+        self._chat.abort()
+        self._generating = False
+        self._set_generate_busy(False)
+        self.set_status("تولید لغو شد.")
+
+    def _set_generate_busy(self, busy: bool) -> None:
+        for tab in (self.code_tab, self.expression_tab):
+            tab.generate_button.setText("لغو" if busy else "تولید")
+            style_button(tab.generate_button, "cancel" if busy else "generate")
+            tab.action_button.setEnabled(not busy)
+            tab.generate_button.setEnabled(True)
+
+    def _current_tab(self) -> AssistantTab:
+        widget = self.tabs.currentWidget()
+        if isinstance(widget, AssistantTab):
+            return widget
+        return self.code_tab

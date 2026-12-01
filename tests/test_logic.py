@@ -1,0 +1,66 @@
+"""Pure tests for parsing, scanning, URLs, and text direction."""
+
+from geo_assistant.core.code_scan import scan_code
+from geo_assistant.core.reply_text import (
+    expression_from_reply,
+    interpret_chat_http,
+    split_fenced,
+)
+from geo_assistant.core.urls import is_loopback, models_endpoint, validate_base_url
+from geo_assistant.utils.text import contains_rtl_letter, first_strong_direction
+
+
+def test_url_rules() -> None:
+    assert validate_base_url("") == "نشانی پایه را وارد کنید."
+    assert validate_base_url("http://10.0.0.5:1234/v1") is not None
+    assert validate_base_url("http://127.0.0.1:11434/v1") is None
+    assert validate_base_url("http://localhost:1234/v1") is None
+    assert validate_base_url("https://api.openai.com/v1") is None
+    assert (
+        models_endpoint("https://api.openai.com/v1/")
+        == "https://api.openai.com/v1/models"
+    )
+    assert is_loopback("127.5.0.1")
+    assert not is_loopback("192.168.1.1")
+
+
+def test_direction() -> None:
+    assert first_strong_direction("مساحت") == "rtl"
+    assert first_strong_direction("buffer the layer") == "ltr"
+    assert first_strong_direction("123") == ""
+    assert contains_rtl_letter("buffer لایه")
+    assert not contains_rtl_letter("buffer")
+
+
+def test_chat_response_and_fence() -> None:
+    body = '{"choices":[{"message":{"content":"```python\\nprint(1)\\n```\\nتوضیح"}}]}'
+    ok, _message, content = interpret_chat_http(200, body, None, "")
+    assert ok
+    code, explanation = split_fenced(content)
+    assert code == "print(1)"
+    assert "توضیح" in explanation
+    expression, note = expression_from_reply('جمعیت بیش از هزار\n"pop" > 1000')
+    assert expression == '"pop" > 1000'
+    assert "جمعیت" in note
+
+
+def test_chat_redacts_key_and_rejects_html() -> None:
+    secret = "sk-secretsecret"
+    body = '{"error":{"message":"bad key sk-secretsecret"}}'
+    ok, message, content = interpret_chat_http(400, body, None, secret)
+    assert not ok
+    assert content == ""
+    assert secret not in message
+    assert "••••" in message
+    ok, message, content = interpret_chat_http(200, "<html>login</html>", None, "")
+    assert not ok
+    assert content == ""
+
+
+def test_code_scan_flags_risk_and_accepts_plain_pyqgis() -> None:
+    risky = scan_code("import os\nos.remove('a')\neval('1')\nimport subprocess\n")
+    assert any("حذف فایل" in item for item in risky)
+    assert any("eval" in item for item in risky)
+    assert any("فرمان سیستم" in item for item in risky)
+    assert scan_code("layer = iface.activeLayer()\nprint(layer.name())\n") == []
+    assert scan_code("def broken(:\n")[0].startswith("خطای نحوی")

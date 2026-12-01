@@ -6,11 +6,11 @@
 name=Geo Assistant
 qgisMinimumVersion=3.40
 description=Persian dock with a separate model connection for code and for expressions
-version=0.1
+version=0.2
 author=mojtaba abbasi
 email=seyedmojtaba.abbasi@gmail.com
 
-about=Persian dock for QGIS 3.40 or newer. The code tab and the expression tab each store their own OpenAI-compatible connection (base URL, API key, model) and can test it against /models. Code generation and expression tools are not enabled in this version.
+about=Persian dock for QGIS 3.40 or newer. The code tab and the expression tab each store their own OpenAI-compatible connection. Generate asks that model for PyQGIS or a QGIS expression. Run executes reviewed code after confirmation. Apply filter sets the layer subset. The code scan is not a sandbox.
 
 tracker=http://localhost
 repository=http://localhost
@@ -19,8 +19,10 @@ repository=http://localhost
 # Recommended items:
 
 hasProcessingProvider=no
-changelog=0.1
-    Separate model connection for the code tab and the expression tab, with a connection test. Persian status text is red and right-aligned.
+changelog=0.2
+    Generate, run, and filter buttons call the saved model and QGIS. Buttons have distinct icons and colors.
+    0.1
+    Separate model connection for the code tab and the expression tab, with a connection test.
 
 # Tags are comma separated with spaces allowed
 tags=ai, assistant, pyqgis, expression, llm, persian

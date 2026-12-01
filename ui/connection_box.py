@@ -25,7 +25,9 @@ from .bidi import (
     bind_direction,
     force_ltr,
     rtl_tooltip,
+    set_rtl_label,
 )
+from .buttons import restyle_buttons, style_button
 
 _MODEL_LIMIT = 400
 
@@ -85,7 +87,7 @@ class ConnectionBox(QGroupBox):
             "برای سرور محلی کلید می‌تواند خالی باشد. نشانی سرورهای دیگر باید https باشد."
         )
         self.hint.setWordWrap(True)
-        align_persian(self.hint, top=True)
+        set_rtl_label(self.hint, self.hint.text(), top=True)
 
         self.save_button = QPushButton("ذخیره")
         self.save_button.setObjectName(f"saveConnection_{profile_id}")
@@ -94,6 +96,7 @@ class ConnectionBox(QGroupBox):
             rtl_tooltip("نشانی، کلید و نام مدل همین تب ذخیره می‌شود")
         )
         self.save_button.clicked.connect(self.save)
+        style_button(self.save_button, "save")
 
         self.test_button = QPushButton("تست اتصال")
         self.test_button.setObjectName(f"testConnection_{profile_id}")
@@ -102,6 +105,7 @@ class ConnectionBox(QGroupBox):
             rtl_tooltip("درخواست به مسیر models فرستاده می‌شود و کدی اجرا نمی‌شود")
         )
         self.test_button.clicked.connect(self.toggle_test)
+        style_button(self.test_button, "test")
 
         self.result = QLabel(self._initial_message(profile.key_storage))
         self.result.setObjectName(f"connectionResult_{profile_id}")
@@ -109,7 +113,7 @@ class ConnectionBox(QGroupBox):
         self.result.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        align_persian(self.result, top=True)
+        set_rtl_label(self.result, self.result.text(), top=True)
         apply_message_color(self.result)
 
         form = QFormLayout()
@@ -205,6 +209,7 @@ class ConnectionBox(QGroupBox):
     def _set_busy(self, busy: bool) -> None:
         self._testing = busy
         self.test_button.setText("لغو" if busy else "تست اتصال")
+        style_button(self.test_button, "cancel" if busy else "test")
         for widget in (self.base_url, self.api_key, self.model, self.save_button):
             widget.setEnabled(not busy)
 
@@ -212,10 +217,10 @@ class ConnectionBox(QGroupBox):
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
             apply_message_color(self.result)
+            restyle_buttons(self)
 
     def _show(self, text: str) -> None:
-        self.result.setText(text)
-        align_persian(self.result, top=True)
+        set_rtl_label(self.result, text, top=True)
         apply_message_color(self.result)
         self.reported.emit(text)
 

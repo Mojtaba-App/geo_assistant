@@ -2,7 +2,7 @@
 
 افزونهٔ فارسی QGIS برای اتصال به یک سرویس سازگار با OpenAI. هر کدام از تب‌های **کد** و **عبارت** مدل، نشانی و کلید خودش را دارد.
 
-نسخهٔ فعلی **0.1** است و هنوز آزمایشی است. تولید کد، اجرای کد و ساخت عبارت در این نسخه فعال نیست.
+نسخهٔ فعلی **0.2** است و هنوز آزمایشی است.
 
 ## این نسخه چه می‌کند
 
@@ -12,13 +12,16 @@
 - آزمایش را با **لغو** یا کلید `Esc` قطع می‌کند.
 - کلید را با `QgsAuthManager` ذخیره می‌کند. اگر رمزنگاری در دسترس نباشد، قبل از نوشتن کلید در تنظیمات معمولی QGIS می‌پرسد.
 - برای نشانی غیر از localhost فقط `https` را می‌پذیرد و بررسی SSL را خاموش نمی‌کند.
-- متن فارسی و راهنما راست‌چین است. نشانی، کلید و کد چپ‌چین می‌مانند. پیام‌ها و هشدارها قرمزند.
+- دکمهٔ **تولید** درخواست را به مدل همان تب می‌فرستد و کد یا عبارت را در خروجی می‌گذارد.
+- دکمهٔ **اجرا** کد خروجی را فقط پس از تأیید شما، روی نخ اصلی QGIS اجرا می‌کند. پیش از آن یک بررسی نحوی هشدار می‌دهد. این بررسی جعبهٔ امن نیست.
+- دکمهٔ **اعمال فیلتر** عبارت خروجی را با `QgsExpression` بررسی می‌کند و فیلتر لایه می‌کند. اگر خروجی خالی باشد، فیلتر برداشته می‌شود.
+- دکمهٔ **کپی** خروجی را در حافظه می‌گذارد و **پاک کردن** درخواست و خروجی را خالی می‌کند.
+- متن فارسیِ درخواست راست‌چین است. نشانی، کلید و کد چپ‌چین می‌مانند. پیام‌ها قرمز و راست‌چین‌اند.
 
 ## این نسخه چه نمی‌کند
 
-- از روی جملهٔ فارسی یا انگلیسی کد PyQGIS یا عبارت QGIS نمی‌سازد.
-- کدی را اجرا نمی‌کند و فیلتر، انتخاب یا فیلد مجازی نمی‌سازد.
 - تاریخچهٔ گفتگو، قالب آماده و تابع‌های جلالی هنوز اضافه نشده‌اند.
+- انتخاب عارضه و ساخت فیلد مجازی هنوز اضافه نشده‌اند.
 
 ## نیازمندی‌ها
 
@@ -67,7 +70,7 @@ GPL-2.0-or-later. متن سرصفحهٔ فایل‌های پایتون همین 
 
 Persian QGIS dock for OpenAI-compatible model connections. The **Code** tab and the **Expression** tab each keep their own base URL, API key, and model.
 
-Version **0.1** is experimental. It does not generate or run PyQGIS code, and it does not build QGIS expressions.
+Version **0.2** is experimental.
 
 ## What this version does
 
@@ -77,13 +80,16 @@ Version **0.1** is experimental. It does not generate or run PyQGIS code, and it
 - **Cancel** or `Esc` aborts that request.
 - Stores the key with `QgsAuthManager`. If encrypted storage is unavailable, it asks before writing the key into ordinary QGIS settings.
 - Requires `https` except on localhost, and never turns SSL verification off.
-- Right-aligns Persian text and help. URLs, keys, and code stay left-to-right. Status and warning text is red.
+- **Generate** sends the request to that tab's model and puts code or an expression in the output.
+- **Run** executes the output on the QGIS main thread only after confirmation. A syntax scan shows warnings first. That scan is not a sandbox.
+- **Apply filter** checks the expression with `QgsExpression` and sets the layer filter. An empty output removes the filter.
+- **Copy** copies the output. **Clear** empties the request and the output.
+- Persian requests and messages are right-aligned. URLs, keys, and code stay left-to-right. Messages are red.
 
 ## What this version does not do
 
-- It does not turn a Persian or English sentence into PyQGIS code or a QGIS expression.
-- It does not run code, filter, select, or add a virtual field.
 - Chat history, prompt templates, and Jalali helpers are not included yet.
+- Selecting features and adding a virtual field are not included yet.
 
 ## Requirements
 
