@@ -3,6 +3,10 @@
 Full release history. Plugin Manager shows only the short `changelog` in `metadata.txt`
 (keep that field to the latest few versions).
 
+## 0.10.2
+
+- Author display name set to `program4dev`.
+
 ## 0.10.1
 
 - Packaging fixes for plugins.qgis.org security scan: exclude tests/scripts from the zip, normalize file modes to 0644, ship `.bandit` / `.secrets.baseline`.

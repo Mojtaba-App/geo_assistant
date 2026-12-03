@@ -7,7 +7,7 @@
                               -------------------
         begin                : 2026-11-30
         git sha              : $Format:%H$
-        copyright            : (C) 2026 by mojtaba abbasi
+        copyright            : (C) 2026 by program4dev
         email                : seyedmojtaba.abbasi@gmail.com
  ***************************************************************************/
 

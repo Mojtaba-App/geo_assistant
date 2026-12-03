@@ -30,8 +30,9 @@ def test_metadata_supports_qgis3_and_qgis4() -> None:
     fields = dict(re.findall(r"(?m)^([A-Za-z0-9_]+)=(.+)$", text))
     assert fields["qgisMinimumVersion"] == "3.40"
     assert fields["qgisMaximumVersion"] == "4.99"
-    assert fields["version"] == "0.10.1"
+    assert fields["version"] == "0.10.2"
     assert fields["experimental"] == "False"
+    assert fields["author"] == "program4dev"
     assert release_problems(_ROOT) == []
     assert not (_ROOT / "resources.py").exists()
 

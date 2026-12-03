@@ -1,4 +1,4 @@
-دستیار هوشمند مکانی (Geo Assistant) 0.10.1
+دستیار هوشمند مکانی (Geo Assistant) 0.10.2
 
 مستند کامل در README.md است. این نسخه عمومی است (experimental=False).
 
@@ -21,4 +21,4 @@ python-qgis-ltr.bat scripts\smoke_qgis.py
 یا Install from ZIP با خروجی scripts/build_plugin_zip.py
 
 مجوز: GPL-2.0-or-later — LICENSE
-نویسنده: mojtaba abbasi — seyedmojtaba.abbasi@gmail.com
+نویسنده: program4dev — seyedmojtaba.abbasi@gmail.com

@@ -2,7 +2,7 @@
 
 افزونهٔ دوزبانهٔ QGIS برای اتصال به سرویس سازگار با OpenAI. تب‌های **کد**، **عبارت** و **پردازش** هر کدام مدل، نشانی و کلید خودشان را دارند.
 
-نسخهٔ فعلی **0.10.1** است (انتشار عمومی؛ `experimental=False`).
+نسخهٔ فعلی **0.10.2** است (انتشار عمومی؛ `experimental=False`).
 
 ## این نسخه چه می‌کند
 
@@ -101,7 +101,7 @@
 
 GPL-2.0-or-later. متن سرصفحهٔ فایل‌های پایتون همین مجوز را دارد.
 
-نویسنده: mojtaba abbasi — seyedmojtaba.abbasi@gmail.com
+نویسنده: program4dev — seyedmojtaba.abbasi@gmail.com
 
 ---
 
@@ -109,7 +109,7 @@ GPL-2.0-or-later. متن سرصفحهٔ فایل‌های پایتون همین 
 
 Bilingual QGIS dock for OpenAI-compatible model connections. The **Code**, **Expression**, and **Processing** tabs each keep their own base URL, API key, and model.
 
-Version **0.10.1** is the public Plugin Manager release (`experimental=False`).
+Version **0.10.2** is the public Plugin Manager release (`experimental=False`).
 
 ## What this version does
 
@@ -197,4 +197,4 @@ See `docs/RELEASE.md`. Build a clean zip with `python scripts/build_plugin_zip.p
 
 GPL-2.0-or-later, as stated in the Python file headers.
 
-Author: mojtaba abbasi — seyedmojtaba.abbasi@gmail.com
+Author: program4dev — seyedmojtaba.abbasi@gmail.com
