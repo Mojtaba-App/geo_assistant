@@ -24,8 +24,8 @@
 
 ## پرچم experimental
 
-- تا وقتی افزونه آزمایشی است، `experimental=True` بماند.
-- وقتی برای کاربران عمومی پایدار شد، `experimental=False` کنید و نسخهٔ تازه آپلود کنید.
+- از **0.10.0** به بعد انتشار عمومی است: `experimental=False`.
+- اگر دوباره نسخهٔ آزمایشی آپلود می‌کنید، `experimental=True` بگذارید و نسخه را بالا ببرید.
 - با `experimental=True` کاربر باید «Show also experimental plugins» را روشن کند.
 
 ## آپلود رسمی

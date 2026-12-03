@@ -3,6 +3,10 @@
 Full release history. Plugin Manager shows only the short `changelog` in `metadata.txt`
 (keep that field to the latest few versions).
 
+## 0.10.0
+
+- First public (non-experimental) release for the QGIS Plugin Manager (`experimental=False`).
+
 ## 0.9.1
 
 - Success status lines (connection OK, saved, copied, cleared) return to Ready after 4 seconds; errors and guides stay.
