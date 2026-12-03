@@ -13,6 +13,7 @@ from ..utils.text import (
     iter_bidi_chunks,
     message_base_direction,
 )
+from .typeface import font_css
 
 _RED_DARK = "#ffb4ab"
 _RED_LIGHT = "#991b1b"
@@ -125,7 +126,9 @@ def apply_status_color(label: QLabel, tone: str) -> str:
         color = _RED_DARK if dark else _RED_LIGHT
     else:
         color = label.palette().color(QPalette.ColorRole.WindowText).name()
-    label.setStyleSheet(f"color: {color}; background: transparent;")
+    label.setStyleSheet(
+        f"color: {color}; background: transparent; {font_css()}"
+    )
     return color
 
 
@@ -133,7 +136,7 @@ def _paint_panel(label: QLabel, color: str, ground: str) -> None:
     label.setStyleSheet(
         "QLabel {"
         f" color: {color}; background: {ground};"
-        " border-radius: 6px; padding: 6px 8px;"
+        f" border-radius: 6px; padding: 6px 8px; {font_css()}"
         "}"
     )
 
@@ -167,12 +170,14 @@ def _mixed_html_body(text: str) -> str:
 
 def apply_message_color(label: QLabel) -> None:
     """Paint a status or warning label red, lighter on a dark theme."""
-    label.setStyleSheet(f"color: {message_color(label)}; background: transparent;")
+    label.setStyleSheet(
+        f"color: {message_color(label)}; background: transparent; {font_css()}"
+    )
 
 
 def message_label_qss(widget: QWidget) -> str:
     """Stylesheet that colors warning text inside a dialog, not its buttons."""
-    return f"QLabel {{ color: {message_color(widget)}; }}"
+    return f"QLabel {{ color: {message_color(widget)}; {font_css()} }}"
 
 
 def _window_is_dark(widget: QWidget) -> bool:

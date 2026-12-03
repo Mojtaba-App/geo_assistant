@@ -96,13 +96,16 @@ def _can_open(algorithm_id: str) -> bool:
 
 
 def _blocked(algorithm: QgsProcessingAlgorithm) -> bool:
+    """Hide toolbox-hidden, security-risk, and deprecated tools when those flags exist."""
     flags = algorithm.flags()
-    hidden = (
-        Qgis.ProcessingAlgorithmFlag.HideFromToolbox,
-        Qgis.ProcessingAlgorithmFlag.SecurityRisk,
-        Qgis.ProcessingAlgorithmFlag.Deprecated,
-    )
-    return any(bool(flags & flag) for flag in hidden)
+    enum = getattr(Qgis, "ProcessingAlgorithmFlag", None)
+    if enum is None:
+        return False
+    for name in ("HideFromToolbox", "SecurityRisk", "Deprecated"):
+        flag = getattr(enum, name, None)
+        if flag is not None and bool(flags & flag):
+            return True
+    return False
 
 
 def _sort_key(algorithm: QgsProcessingAlgorithm) -> tuple[int, str]:

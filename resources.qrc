@@ -1,1 +1,7 @@
-<RCC><qresource prefix="/plugins/geo_assistant"><file>icon.png</file></qresource></RCC>
+<!-- Optional source only. Do not compile into resources.py for release.
+     QGIS 4 / Qt6 has no pyrcc for PyQt; the plugin loads icon.png by file path. -->
+<RCC>
+  <qresource prefix="/plugins/geo_assistant">
+    <file>icon.png</file>
+  </qresource>
+</RCC>

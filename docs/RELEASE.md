@@ -5,19 +5,22 @@
 ## قبل از هر نسخه
 
 1. شمارهٔ `version` در `metadata.txt` را بالا ببرید.
-2. `changelog` را کوتاه و دقیق بنویسید.
-3. `python -m pytest tests` را از ریشهٔ افزونه اجرا کنید.
-4. با Python خود QGIS این را بزنید:
+2. برای پشتیبانی هم‌زمان 3.x و 4.x این دو را نگه دارید: `qgisMinimumVersion=3.40` و `qgisMaximumVersion=4.99`.
+3. در `metadata.txt` فقط **۲–۳ نسخهٔ آخر** را در `changelog` بنویسید تا پنجرهٔ Plugins شلوغ نشود. تاریخچهٔ کامل را در `docs/CHANGELOG.md` نگه دارید. فیلد `about` را هم کوتاه نگه دارید.
+4. `python -m pytest tests` را از ریشهٔ افزونه اجرا کنید.
+5. با Python خود QGIS این را بزنید (ویندوز یا Flatpak):
 
    `python-qgis-ltr.bat scripts\smoke_qgis.py`
 
-5. زیپ تمیز بسازید:
+   `flatpak run --command=python3 org.qgis.qgis scripts/smoke_qgis.py`
+
+6. زیپ تمیز بسازید:
 
    `python scripts/build_plugin_zip.py`
 
    خروجی در `dist/geo_assistant-<version>.zip` است و `.git` و `__pycache__` داخلش نیست.
 
-6. زیپ را با **Plugins → Install from ZIP** روی یک پروفایل تمیز امتحان کنید.
+7. زیپ را با **Plugins → Install from ZIP** روی یک پروفایل تمیز امتحان کنید.
 
 ## پرچم experimental
 

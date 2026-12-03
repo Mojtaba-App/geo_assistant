@@ -3,7 +3,7 @@
 from qgis.core import Qgis
 from qgis.gui import QgsMapLayerComboBox
 from qgis.PyQt.QtCore import QEvent, QRect, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QFontDatabase, QGuiApplication, QKeySequence
+from qgis.PyQt.QtGui import QGuiApplication, QKeySequence
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QComboBox,
@@ -42,6 +42,7 @@ from .core.processing_catalog import (
     algorithm_label,
     open_algorithm_dialog,
 )
+from .core.status_clear import STATUS_CLEAR_MS, should_auto_clear
 from .core.processing_plan import processing_steps, render_plan
 from .core.profiles import (
     PROFILE_CODE,
@@ -70,9 +71,11 @@ from .ui.bidi import (
 from .ui.busy_bar import BusyBar
 from .ui.buttons import restyle_buttons, style_button
 from .ui.connection_box import ConnectionBox
+from .ui.help_panel import HelpPanel
 from .ui.language_switch import LanguageSwitch
 from .ui.prompt_edit import PromptEdit
 from .ui.run_dialogs import confirm_run, show_run_report
+from .ui.typeface import apply_plugin_font, heading_font, monospace_font
 
 
 def _scroll_area(widget: QWidget) -> QScrollArea:
@@ -187,9 +190,7 @@ class AssistantTab(QWidget):
         self.algorithm_ids: list[str] = []
         if mono_output:
             self.output.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
-            self.output.setFont(
-                QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-            )
+            self.output.setFont(monospace_font())
             bind_direction(self.output, "ltr", top=True)
         else:
             self.output.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
@@ -290,6 +291,9 @@ class GeoAssistantDockWidget(QDockWidget):
         self._status_owner: ConnectionBox | None = None
         self._scan_source = ""
         self._fitting = False
+        self._status_clear = QTimer(self)
+        self._status_clear.setSingleShot(True)
+        self._status_clear.timeout.connect(self._clear_ephemeral_status)
 
         body = QWidget()
         self._body = body
@@ -298,9 +302,6 @@ class GeoAssistantDockWidget(QDockWidget):
 
         self.heading = QLabel()
         self.heading.setObjectName("geoAssistantHeading")
-        heading_font = self.heading.font()
-        heading_font.setBold(True)
-        self.heading.setFont(heading_font)
         self.languages = LanguageSwitch()
         self.languages.changed.connect(self._change_language)
         heading_row = QHBoxLayout()
@@ -346,10 +347,12 @@ class GeoAssistantDockWidget(QDockWidget):
             ),
         )
 
+        self.help_tab = HelpPanel()
         self.tabs = QTabWidget()
         self.tabs.addTab(self.code_tab, text("tab.code"))
         self.tabs.addTab(self.expression_tab, text("tab.expression"))
         self.tabs.addTab(self.processing_tab, text("tab.processing"))
+        self.tabs.addTab(self.help_tab, text("tab.help"))
         layout.addWidget(self.tabs, 1)
 
         self.progress = BusyBar()
@@ -385,6 +388,16 @@ class GeoAssistantDockWidget(QDockWidget):
                 tab.undo_button.clicked.connect(self.undo_filter)
         self._page = _page_scroll(body)
         self.setWidget(self._page)
+        apply_plugin_font(body)
+        self.heading.setFont(heading_font(body.font().pointSize()))
+        for tab in self._all_tabs():
+            if tab._mono_output:
+                tab.output.setFont(monospace_font())
+                tab.output.setStyleSheet(
+                    "QPlainTextEdit {"
+                    " font-family: Consolas, 'Courier New', monospace;"
+                    "}"
+                )
         self.topLevelChanged.connect(lambda _floating: self._fit_available_screen())
         self.retranslate()
 
@@ -463,13 +476,16 @@ class GeoAssistantDockWidget(QDockWidget):
         )
         self._fitting = False
 
-    def set_status(self, message: str, tone: str = "alert") -> None:
+    def set_status(self, message: str, tone: str = "alert", key: str = "") -> None:
         owner = self.sender()
         self._status_owner = owner if isinstance(owner, ConnectionBox) else None
         self._status_mode = "mirror" if self._status_owner is not None else "text"
         self._status_plain = message
         self._status_tone = tone
+        if key:
+            self._status_key = key
         self._paint_status()
+        self._arm_status_clear(tone, key or None)
 
     def show_status(self, key: str, tone: str = "alert", **values: object) -> None:
         """Show a catalog message that can be rendered again after a language switch."""
@@ -480,6 +496,26 @@ class GeoAssistantDockWidget(QDockWidget):
         self._status_plain = text(key, **values)
         self._status_tone = tone
         self._paint_status()
+        self._arm_status_clear(tone, key)
+
+    def _arm_status_clear(self, tone: str, key: str | None = None) -> None:
+        """Schedule Ready for short success notices; keep errors and guides."""
+        self._status_clear.stop()
+        if self._generating or self._running:
+            return
+        if should_auto_clear(tone, key):
+            self._status_clear.start(STATUS_CLEAR_MS)
+
+    def _clear_ephemeral_status(self) -> None:
+        """Return the status line to Ready after a brief success message."""
+        if self._generating or self._running:
+            return
+        key = self._status_key if self._status_mode in {"key", "mirror", "text"} else None
+        if not should_auto_clear(self._status_tone, key):
+            return
+        if self._status_owner is not None:
+            self._status_owner.clear_ephemeral_result()
+        self.show_status("status.ready", "plain")
 
     def retranslate(self) -> None:
         """Apply the active language to the dock, including the visible status."""
@@ -494,11 +530,14 @@ class GeoAssistantDockWidget(QDockWidget):
         self.tabs.setTabText(0, text("tab.code"))
         self.tabs.setTabText(1, text("tab.expression"))
         self.tabs.setTabText(2, text("tab.processing"))
+        self.tabs.setTabText(3, text("tab.help"))
         self.tabs.setTabToolTip(0, rtl_tooltip(text("tab.code.tip")))
         self.tabs.setTabToolTip(1, rtl_tooltip(text("tab.expression.tip")))
         self.tabs.setTabToolTip(2, rtl_tooltip(text("tab.processing.tip")))
+        self.tabs.setTabToolTip(3, rtl_tooltip(text("tab.help.tip")))
         for tab in self._all_tabs():
             tab.retranslate()
+        self.help_tab.retranslate()
         self._refresh_status()
 
     def _change_language(self, code: str) -> None:

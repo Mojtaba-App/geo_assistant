@@ -5,12 +5,13 @@
 [general]
 name=Geo Assistant
 qgisMinimumVersion=3.40
+qgisMaximumVersion=4.99
 description=Persian and English dock with a model connection for code, expressions, and Processing
-version=0.6
+version=0.9.1
 author=mojtaba abbasi
 email=seyedmojtaba.abbasi@gmail.com
 
-about=Persian and English dock for QGIS 3.40 or newer. The code, expression, and Processing tabs each store their own OpenAI-compatible connection. The FA and EN buttons switch the interface language immediately. Generate asks that model for PyQGIS, a QGIS expression, or an ordered list of installed Processing tools. Run executes reviewed code after a risk summary and confirmation; Cancel cannot stop a run already in progress. Cloud replies use a token cap. Apply filter sets the layer subset and can undo that one change. Open tool shows the official Processing dialog and does not run the algorithm by itself. The code scan is not a sandbox.
+about=Persian/English QGIS dock (3.40-4.x) with separate OpenAI-compatible connections for Code, Expression, and Processing. Generate model replies, run reviewed PyQGIS after confirmation, apply layer filters, or open official Processing tools. Includes a Help tab, local Vazirmatn UI fonts, and short-lived success status messages. The code scan is not a sandbox.
 
 tracker=https://github.com/Mojtaba-App/geo_assistant/issues
 repository=https://github.com/Mojtaba-App/geo_assistant
@@ -19,28 +20,12 @@ repository=https://github.com/Mojtaba-App/geo_assistant
 # Recommended items:
 
 hasProcessingProvider=no
-changelog=0.6
-    Run confirmation shows a risk summary, copy-of-data guidance, and that Cancel cannot stop a run in progress.
-    Generation uses max_tokens and truncates oversized replies; cloud URLs show a cost hint.
-    LICENSE, release checklist, and a clean zip builder for plugins.qgis.org packaging.
-    QGIS smoke script checks import and dock construction.
-    0.5
-    FA and EN buttons switch the dock, menu, warnings, and guides between Persian and English.
-    Floating dock fits the usable screen; connection and status areas scroll.
-    Run confirmation and result dialogs are clearer; result text is larger and copyable.
-    Mixed Persian and number lines keep Latin units left to right.
-    A busy bar and wait cursor show while main-thread code runs.
-    0.4
-    Connection form collapses after a successful test or save. Ollama and LM Studio fill a local URL without clearing the stored key.
-    A repeated failed request includes that error once. Progress shows elapsed seconds. Filter undo restores one previous subset.
-    Processing suggestions use toolbox titles and a relevant installed-tool list. Success messages are green. Sample prompts fill an empty box.
-    0.3
-    Processing tab suggests installed tools and their order, then opens the official dialog.
-    The model guide at the bottom is blue instead of red.
-    0.2
-    Generate, run, and filter buttons call the saved model and QGIS. Buttons have distinct icons and colors.
-    0.1
-    Separate model connection for the code tab and the expression tab, with a connection test.
+# Keep only the latest few entries here so Plugin Manager stays readable.
+# Full history: docs/CHANGELOG.md
+changelog=0.9.1
+    Success status lines return to Ready after 4 seconds; errors and guides stay.
+    0.9
+    Bilingual Help tab; QGIS 3.40-4.x support; local Vazirmatn UI fonts.
 
 # Tags are comma separated with spaces allowed
 tags=ai, assistant, pyqgis, expression, processing, llm, persian
@@ -59,9 +44,8 @@ deprecated=False
 # Check the documentation for more information.
 # plugin_dependencies=
 
-Category of the plugin: Raster, Vector, Database or Web
+# Category of the plugin: Raster, Vector, Database or Web
 # category=
 
 # If the plugin can run on QGIS Server.
 server=False
-

@@ -6,6 +6,7 @@ from qgis.PyQt.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
 
 from ..core.i18n import get_language, text
 from .bidi import rtl_tooltip
+from .typeface import font_css
 
 
 class LanguageSwitch(QWidget):
@@ -47,7 +48,7 @@ class LanguageSwitch(QWidget):
         self._buttons[get_language()].setChecked(True)
         for button in self._buttons.values():
             button.setStyleSheet(
-                "QPushButton { padding: 2px 8px; border-radius: 8px; }"
+                f"QPushButton {{ padding: 2px 8px; border-radius: 8px; {font_css()} }}"
                 "QPushButton:checked { font-weight: 700; }"
             )
 

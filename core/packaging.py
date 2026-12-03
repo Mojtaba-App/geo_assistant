@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
+from configparser import ConfigParser, ParsingError
 from pathlib import Path
 
 PLUGIN_FOLDER_NAME = "geo_assistant"
@@ -23,14 +26,38 @@ _SKIP_DIR_NAMES = frozenset(
     }
 )
 _SKIP_FILE_SUFFIXES = (".pyc", ".pyo", ".zip")
-_SKIP_FILE_NAMES = frozenset({".gitignore", ".gitattributes", ".DS_Store"})
+_SKIP_FILE_NAMES = frozenset(
+    {".gitignore", ".gitattributes", ".DS_Store", "resources.qrc"}
+)
 _REQUIRED_FILES = (
     "metadata.txt",
     "LICENSE",
     "__init__.py",
     "icon.png",
     "README.md",
+    "fonts/vazirmatn/OFL.txt",
+    "fonts/vazirmatn/NOTICE.txt",
+    "fonts/vazirmatn/Vazirmatn-Regular.ttf",
+    "fonts/vazirmatn/Vazirmatn-Bold.ttf",
 )
+_VAZIR_HASHES = {
+    "Vazirmatn-Regular.ttf": (
+        "b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56"
+    ),
+    "Vazirmatn-Medium.ttf": (
+        "b986623e4ddef10755e04be39f8ea7bcb1dc08bfe8dd0aa6af395736f256ad4a"
+    ),
+    "Vazirmatn-SemiBold.ttf": (
+        "3f239d8364c14ee32c46b6839fa197c28958358b82a9673d2c6acc8506d78bc5"
+    ),
+    "Vazirmatn-Bold.ttf": (
+        "f635fdbea28f265de395ba83b4b1570dcf2f58d13c65469e61903b1c2d2ae723"
+    ),
+}
+_FORBIDDEN_IMPORT = re.compile(
+    r"(?m)^\s*(?:from|import)\s+(PyQt5|PyQt6|PySide2|PySide6)\b"
+)
+_METADATA_FIELD = re.compile(r"(?m)^(?P<key>[A-Za-z0-9_]+)=(?P<value>.+)$")
 
 
 def iter_plugin_files(root: Path) -> list[Path]:
@@ -57,14 +84,20 @@ def release_problems(root: Path) -> list[str]:
     metadata = root / "metadata.txt"
     if metadata.is_file():
         text = metadata.read_text(encoding="utf-8")
-        if "homepage=https://github.com/Mojtaba-App/geo_assistant" not in text:
+        fields = {
+            match.group("key"): match.group("value").strip()
+            for match in _METADATA_FIELD.finditer(text)
+        }
+        if fields.get("homepage") != "https://github.com/Mojtaba-App/geo_assistant":
             problems.append("metadata homepage is not the GitHub project URL")
-        if "tracker=https://github.com/Mojtaba-App/geo_assistant/issues" not in text:
+        if fields.get("tracker") != "https://github.com/Mojtaba-App/geo_assistant/issues":
             problems.append("metadata tracker is not the GitHub Issues URL")
-        if "repository=https://github.com/Mojtaba-App/geo_assistant" not in text:
+        if fields.get("repository") != "https://github.com/Mojtaba-App/geo_assistant":
             problems.append("metadata repository is not the GitHub project URL")
-        if "version=" not in text:
+        if not fields.get("version"):
             problems.append("metadata has no version")
+        problems.extend(_version_range_problems(fields))
+        problems.extend(_metadata_parse_problems(text))
     license_text = (
         (root / "LICENSE").read_text(encoding="utf-8")
         if (root / "LICENSE").is_file()
@@ -72,7 +105,80 @@ def release_problems(root: Path) -> list[str]:
     )
     if license_text and "GNU GENERAL PUBLIC LICENSE" not in license_text:
         problems.append("LICENSE does not look like GPL")
+    problems.extend(_forbidden_import_problems(root))
+    problems.extend(_font_problems(root))
     return problems
+
+
+def _font_problems(root: Path) -> list[str]:
+    """Require the local Vazirmatn files and verify known release hashes."""
+    problems: list[str] = []
+    font_dir = root / "fonts" / "vazirmatn"
+    ofl = font_dir / "OFL.txt"
+    if ofl.is_file():
+        ofl_text = ofl.read_text(encoding="utf-8", errors="replace")
+        if "SIL OPEN FONT LICENSE" not in ofl_text:
+            problems.append("fonts/vazirmatn/OFL.txt is not SIL OFL")
+    for name, digest in _VAZIR_HASHES.items():
+        path = font_dir / name
+        if not path.is_file():
+            problems.append(f"missing bundled font: fonts/vazirmatn/{name}")
+            continue
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual != digest:
+            problems.append(f"font hash mismatch: fonts/vazirmatn/{name}")
+    return problems
+
+
+def _version_range_problems(fields: dict[str, str]) -> list[str]:
+    """Require an explicit 3.40-4.x range so QGIS 4 loads the plugin."""
+    problems: list[str] = []
+    minimum = fields.get("qgisMinimumVersion", "")
+    maximum = fields.get("qgisMaximumVersion", "")
+    if _version_tuple(minimum) < (3, 40):
+        problems.append("qgisMinimumVersion must be at least 3.40")
+    if not maximum:
+        problems.append("qgisMaximumVersion is required for QGIS 3 and 4 support")
+    elif _version_tuple(maximum) < (4, 0):
+        problems.append("qgisMaximumVersion must be at least 4.0 for QGIS 4 support")
+    return problems
+
+
+def _metadata_parse_problems(text: str) -> list[str]:
+    """Catch unindented changelog lines and other ConfigParser-breaking rows."""
+    try:
+        parser = ConfigParser()
+        parser.read_string(text)
+    except ParsingError as exc:
+        return [f"metadata.txt is not parseable: {exc}"]
+    if "general" not in parser:
+        return ["metadata.txt has no [general] section"]
+    return []
+
+
+def _forbidden_import_problems(root: Path) -> list[str]:
+    """Reject direct Qt binding imports; plugins must use qgis.PyQt."""
+    problems: list[str] = []
+    for path in iter_plugin_files(root):
+        if path.suffix != ".py":
+            continue
+        text = path.read_text(encoding="utf-8")
+        match = _FORBIDDEN_IMPORT.search(text)
+        if match:
+            relative = path.relative_to(root).as_posix()
+            problems.append(
+                f"{relative} imports {match.group(1)}; use qgis.PyQt instead"
+            )
+    return problems
+
+
+def _version_tuple(value: str) -> tuple[int, ...]:
+    parts: list[int] = []
+    for item in value.strip().split("."):
+        if not item.isdigit():
+            break
+        parts.append(int(item))
+    return tuple(parts) if parts else (0,)
 
 
 def zip_member_name(relative: Path) -> str:

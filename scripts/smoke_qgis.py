@@ -3,6 +3,7 @@
 Run with the QGIS interpreter, for example:
 
     "C:\\Program Files\\QGIS 3.40.15\\bin\\python-qgis-ltr.bat" scripts\\smoke_qgis.py
+    flatpak run --command=python3 org.qgis.qgis scripts/smoke_qgis.py
 """
 
 from __future__ import annotations

@@ -3,7 +3,6 @@
 import html
 
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QDialog,
@@ -25,6 +24,7 @@ from .bidi import (
     ui_layout_direction,
 )
 from .buttons import style_button
+from .typeface import apply_plugin_font, monospace_font
 
 
 def confirm_run(parent: QWidget | None, warnings: list[str]) -> bool:
@@ -34,6 +34,7 @@ def confirm_run(parent: QWidget | None, warnings: list[str]) -> bool:
     box.setWindowTitle(text("dialog.run.title"))
     box.setLayoutDirection(ui_layout_direction())
     box.setTextFormat(Qt.TextFormat.PlainText)
+    apply_plugin_font(box)
     box.setStyleSheet(message_label_qss(box))
     lines = [
         text("dialog.run.body"),
@@ -61,6 +62,7 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     dialog.setLayoutDirection(ui_layout_direction())
     dialog.resize(560, 420)
     dialog.setMinimumSize(420, 280)
+    apply_plugin_font(dialog)
 
     layout = QVBoxLayout(dialog)
     summary = QLabel()
@@ -79,7 +81,7 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     output = QTextEdit()
     output.setReadOnly(True)
     output.setAcceptRichText(True)
-    output.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+    output.setFont(monospace_font())
     mixed = contains_rtl_letter(report)
     if mixed:
         output.setLayoutDirection(Qt.LayoutDirection.RightToLeft)

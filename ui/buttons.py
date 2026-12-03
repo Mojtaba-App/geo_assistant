@@ -4,6 +4,8 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QPalette
 from qgis.PyQt.QtWidgets import QPushButton, QStyle, QWidget
 
+from .typeface import font_css
+
 _ICONS = {
     "test": QStyle.StandardPixmap.SP_BrowserReload,
     "save": QStyle.StandardPixmap.SP_DialogSaveButton,
@@ -45,7 +47,9 @@ def style_button(button: QPushButton, role: str) -> None:
     button.setIcon(button.style().standardIcon(pixmap))
     button.setProperty("geoRole", role)
     color = _color(button, role)
-    button.setStyleSheet(f"QPushButton {{ color: {color}; font-weight: 600; }}")
+    button.setStyleSheet(
+        f"QPushButton {{ color: {color}; font-weight: 600; {font_css()} }}"
+    )
     button.setCursor(Qt.CursorShape.PointingHandCursor)
 
 

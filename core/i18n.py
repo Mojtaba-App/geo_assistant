@@ -28,6 +28,121 @@ _TEXT: dict[str, tuple[str, str]] = {
         "پیشنهاد ابزار Processing و ترتیب مراحل با مدل همین تب",
         "Ask this tab's model for Processing tools and their order",
     ),
+    "tab.help": ("راهنما", "Help"),
+    "tab.help.tip": (
+        "مراحل کار از اتصال تا اجرا، به‌صورت کوتاه و شفاف",
+        "Short clear steps from connection through run",
+    ),
+    "help.intro": (
+        "راهنمای سریع استفاده",
+        "Quick start guide",
+    ),
+    "help.start.title": ("۱) شروع", "1) Start"),
+    "help.start.body": (
+        "از منو یا نوارابزار «دستیار مکانی» را باز کنید.\n"
+        "با دکمه‌های فا / EN زبان پنل را عوض کنید؛ انتخاب ذخیره می‌شود.\n"
+        "سه تب کاری دارید: کد، عبارت، پردازش. هر تب اتصال مدل خودش را دارد.",
+        "Open Geo Assistant from the menu or toolbar.\n"
+        "Use FA / EN to switch the panel language; the choice is saved.\n"
+        "There are three work tabs: Code, Expression, and Processing. Each tab keeps its own model connection.",
+    ),
+    "help.connect.title": ("۲) پیکربندی اتصال", "2) Configure the connection"),
+    "help.connect.body": (
+        "در تب موردنظر، نشانی پایه را تا /v1 وارد کنید.\n"
+        "• نمونه ابری: https://api.openai.com/v1\n"
+        "• برای سرور محلی دکمهٔ Ollama یا LM Studio را بزنید، یا خودتان http://127.0.0.1:…/v1 بنویسید.\n"
+        "برای localhost کلید API می‌تواند خالی بماند. برای سرویس غیرمحلی فقط https پذیرفته می‌شود.\n"
+        "نام مدل را بنویسید یا بعد از تست از فهرست انتخاب کنید.\n"
+        "ذخیره را بزنید تا نشانی و مدل در تنظیمات QGIS بماند. کلید در صورت امکان در مدیر احراز هویت ذخیره می‌شود.",
+        "In the tab you need, enter the base URL ending at /v1.\n"
+        "• Cloud example: https://api.openai.com/v1\n"
+        "• For a local server press Ollama or LM Studio, or type http://127.0.0.1:…/v1 yourself.\n"
+        "On localhost the API key may stay empty. Non-local addresses must use https.\n"
+        "Type a model name, or pick one from the list after a successful test.\n"
+        "Press Save so the URL and model stay in QGIS settings. The key is stored in the auth manager when possible.",
+    ),
+    "help.test.title": ("۳) تست اتصال", "3) Test the connection"),
+    "help.test.body": (
+        "تست اتصال را بزنید. درخواست به مسیر /models می‌رود و فهرست مدل‌ها پر می‌شود.\n"
+        "اگر خطا دیدید، نشانی، شبکه، VPN و روشن بودن سرویس محلی را بررسی کنید.\n"
+        "با Esc یا لغو می‌توانید تست در حال انجام را قطع کنید.\n"
+        "پس از تست یا ذخیرهٔ موفق، فرم اتصال جمع می‌شود؛ برای تغییر، «ویرایش اتصال» را بزنید.",
+        "Press Test connection. A request goes to /models and fills the model list.\n"
+        "If it fails, check the URL, network, VPN, and that a local service is running.\n"
+        "Esc or Cancel can stop an in-progress test.\n"
+        "After a successful test or save, the connection form collapses; use Edit connection to change it.",
+    ),
+    "help.ask.title": ("۴) نوشتن درخواست و نمونه", "4) Write a request and use samples"),
+    "help.ask.body": (
+        "درخواست را به زبان خودتان در کادر بنویسید.\n"
+        "دکمه‌های نمونه فقط وقتی کادر خالی است متن آماده می‌گذارند.\n"
+        "در تب عبارت و پردازش، لایهٔ برداری هدف را از فهرست همان تب انتخاب کنید.",
+        "Write your request in the prompt box in your own words.\n"
+        "Sample buttons fill the box only when it is empty.\n"
+        "In Expression and Processing, pick the target vector layer from that tab’s list.",
+    ),
+    "help.generate.title": ("۵) تولید", "5) Generate"),
+    "help.generate.body": (
+        "تولید را بزنید یا Ctrl+Enter.\n"
+        "پاسخ از مدل همان تب می‌آید و در کادر خروجی نشان داده می‌شود.\n"
+        "تا وقتی تولید تمام نشده، دکمه به لغو عوض می‌شود؛ Esc هم لغو می‌کند.\n"
+        "برای نشانی ابری، تولید ممکن است هزینه یا سهمیه داشته باشد و پاسخ سقف توکن دارد.",
+        "Press Generate or Ctrl+Enter.\n"
+        "The reply comes from that tab’s model and appears in the output box.\n"
+        "While generation runs, the button becomes Cancel; Esc also cancels.\n"
+        "Cloud URLs may use quota or billing, and replies are capped by a token limit.",
+    ),
+    "help.output.title": ("۶) خروجی، کپی و پاک کردن", "6) Output, copy, and clear"),
+    "help.output.body": (
+        "خروجی را بخوانید و در صورت نیاز اصلاح کنید.\n"
+        "کپی متن خروجی را در حافظه می‌گذارد.\n"
+        "پاک کردن، درخواست و خروجی همان تب را خالی می‌کند.\n"
+        "پیام وضعیت پایین پنل را می‌توانید انتخاب و کپی کنید (راست‌کلیک یا Ctrl+C).",
+        "Review the output and edit it if needed.\n"
+        "Copy puts the output text on the clipboard.\n"
+        "Clear empties that tab’s prompt and output.\n"
+        "You can select and copy the status line at the bottom (right-click or Ctrl+C).",
+    ),
+    "help.code.title": ("۷) تب کد → اجرا", "7) Code tab → Run"),
+    "help.code.body": (
+        "اجرا کد خروجی را پس از خلاصهٔ ریسک و تأیید شما روی نخ اصلی QGIS اجرا می‌کند.\n"
+        "• روی کپی داده کار کنید؛ اسکن امنیتی جعبهٔ شنی نیست.\n"
+        "• بعد از شروع اجرا، Cancel/Esc آن را قطع نمی‌کند.\n"
+        "نتیجه در پنجرهٔ بزرگ قابل کپی باز می‌شود.",
+        "Run executes the output code on QGIS’s main thread after a risk summary and your confirmation.\n"
+        "• Work on a copy of your data; the scan is not a sandbox.\n"
+        "• After a run starts, Cancel/Esc cannot stop it.\n"
+        "The result opens in a larger copyable window.",
+    ),
+    "help.expression.title": ("۸) تب عبارت → فیلتر", "8) Expression tab → Filter"),
+    "help.expression.body": (
+        "اعمال فیلتر عبارت را با QgsExpression بررسی می‌کند و فیلتر لایه را می‌گذارد.\n"
+        "خروجی خالی فیلتر را برمی‌دارد.\n"
+        "برگشت فیلتر فقط یک مرحله به عقب در همین نشست برمی‌گردد.",
+        "Apply filter checks the expression with QgsExpression and sets the layer filter.\n"
+        "Empty output removes the filter.\n"
+        "Undo filter restores only one previous step in this session.",
+    ),
+    "help.processing.title": ("۹) تب پردازش → باز کردن ابزار", "9) Processing tab → Open tool"),
+    "help.processing.body": (
+        "مدل فقط از ابزارهای نصب‌شدهٔ جعبه‌ابزار پیشنهاد می‌دهد؛ شناسهٔ تازه نمی‌سازد.\n"
+        "باز کردن ابزار، پنجرهٔ رسمی Processing را باز می‌کند و الگوریتم را از داخل افزونه اجرا نمی‌کند.\n"
+        "پارامترها را خودتان در همان پنجره پر کنید و اجرا کنید.",
+        "The model only suggests installed toolbox tools; it does not invent new ids.\n"
+        "Open tool opens the official Processing dialog and does not run the algorithm inside the plugin.\n"
+        "Fill parameters in that dialog and run them yourself.",
+    ),
+    "help.safety.title": ("۱۰) نکات ایمنی", "10) Safety notes"),
+    "help.safety.body": (
+        "کلید API را در چت عمومی یا فایل پروژه نگذارید.\n"
+        "کد تولیدشده را قبل از اجرا بخوانید.\n"
+        "نشانی غیرمحلی باید https باشد؛ بررسی SSL خاموش نمی‌شود.\n"
+        "این افزونه جایگزین پشتیبان‌گیری و بازبینی انسانی نیست.",
+        "Do not put an API key in public chat or project files.\n"
+        "Read generated code before you run it.\n"
+        "Non-local URLs must be https; SSL checks stay on.\n"
+        "This plugin does not replace backups or human review.",
+    ),
     "title.code": ("اتصال مدل کد", "Code model"),
     "title.expression": ("اتصال مدل عبارت", "Expression model"),
     "title.processing": ("اتصال مدل پردازش", "Processing model"),

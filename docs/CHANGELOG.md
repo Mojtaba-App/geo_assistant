@@ -1,0 +1,62 @@
+# Changelog
+
+Full release history. Plugin Manager shows only the short `changelog` in `metadata.txt`
+(keep that field to the latest few versions).
+
+## 0.9.1
+
+- Success status lines (connection OK, saved, copied, cleared) return to Ready after 4 seconds; errors and guides stay.
+
+## 0.9
+
+- Bilingual Help tab with clear steps from connection through generate, copy, run, filter, and Processing safety notes.
+
+## 0.8.1
+
+- Puts Vazirmatn in button and status stylesheets so Qt no longer keeps the app default face.
+
+## 0.8
+
+- Bundles local Vazirmatn v33.003 (OFL) for UI text; verifies font hashes at packaging time.
+- Code and run-report panels keep the system monospace font.
+
+## 0.7
+
+- Declares QGIS 3.40-4.99 compatibility (`qgisMaximumVersion=4.99`).
+- Drops unused compiled `resources.py` (PyQt5); icon loads from `icon.png`.
+- Release checks reject direct PyQt5/PyQt6/PySide imports and require a QGIS 4 maximum version.
+- Processing flag checks tolerate missing enum members across releases.
+
+## 0.6
+
+- Run confirmation shows a risk summary, copy-of-data guidance, and that Cancel cannot stop a run in progress.
+- Generation uses `max_tokens` and truncates oversized replies; cloud URLs show a cost hint.
+- LICENSE, release checklist, and a clean zip builder for plugins.qgis.org packaging.
+- QGIS smoke script checks import and dock construction.
+
+## 0.5
+
+- FA and EN buttons switch the dock, menu, warnings, and guides between Persian and English.
+- Floating dock fits the usable screen; connection and status areas scroll.
+- Clearer run confirmation and larger copyable result text.
+- Mixed Persian and number lines keep Latin units left to right.
+- Busy bar and wait cursor while main-thread code runs.
+
+## 0.4
+
+- Connection form collapses after a successful test or save.
+- Ollama and LM Studio fill a local URL without clearing the stored key.
+- Progress shows elapsed seconds; filter undo restores one previous subset.
+- Processing suggestions use toolbox titles; sample prompts fill an empty box.
+
+## 0.3
+
+- Processing tab suggests installed tools and their order, then opens the official dialog.
+
+## 0.2
+
+- Generate, run, and filter buttons call the saved model and QGIS.
+
+## 0.1
+
+- Separate model connection for the code tab and the expression tab, with a connection test.

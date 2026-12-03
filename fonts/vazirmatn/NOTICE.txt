@@ -1,0 +1,24 @@
+Vazirmatn font files bundled with Geo Assistant
+==============================================
+
+Source: https://github.com/rastikerdar/vazirmatn
+Release: v33.003
+Download: https://github.com/rastikerdar/vazirmatn/releases/download/v33.003/vazirmatn-v33.003.zip
+License: SIL Open Font License 1.1 (see OFL.txt)
+Authors: see AUTHORS.txt
+
+Only these static TTF weights are shipped (UI text; code panels stay monospace):
+
+  Vazirmatn-Regular.ttf
+  Vazirmatn-Medium.ttf
+  Vazirmatn-SemiBold.ttf
+  Vazirmatn-Bold.ttf
+
+SHA-256 (v33.003 extracts):
+
+  b69fd4c680b8f3f225feabcc655a2c585d97627b8f5f5c0f9985e894069f3a56  Vazirmatn-Regular.ttf
+  b986623e4ddef10755e04be39f8ea7bcb1dc08bfe8dd0aa6af395736f256ad4a  Vazirmatn-Medium.ttf
+  3f239d8364c14ee32c46b6839fa197c28958358b82a9673d2c6acc8506d78bc5  Vazirmatn-SemiBold.ttf
+  f635fdbea28f265de395ba83b4b1570dcf2f58d13c65469e61903b1c2d2ae723  Vazirmatn-Bold.ttf
+  17e355067c8284f47743a1ee3b1ef7ff684ff0601eda357f9353b10b3016ab31  OFL.txt
+  b57746a5f7002c0974c76c32af74079ff7ef1aaf8f35495e9409cfa1eb11e1ca  AUTHORS.txt

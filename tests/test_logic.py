@@ -1,9 +1,12 @@
 """Pure tests for parsing, scanning, URLs, and text direction."""
 
 import json
+import re
+from pathlib import Path
 
 from geo_assistant.core.code_scan import scan_code
 from geo_assistant.core.http_interpret import interpret_models_http
+from geo_assistant.core.packaging import release_problems
 from geo_assistant.core.processing_plan import processing_steps, render_plan
 from geo_assistant.core.reply_text import (
     expression_from_reply,
@@ -18,6 +21,84 @@ from geo_assistant.utils.text import (
     iter_bidi_chunks,
     message_base_direction,
 )
+
+_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_metadata_supports_qgis3_and_qgis4() -> None:
+    text = (_ROOT / "metadata.txt").read_text(encoding="utf-8")
+    fields = dict(re.findall(r"(?m)^([A-Za-z0-9_]+)=(.+)$", text))
+    assert fields["qgisMinimumVersion"] == "3.40"
+    assert fields["qgisMaximumVersion"] == "4.99"
+    assert fields["version"] == "0.9.1"
+    assert release_problems(_ROOT) == []
+    assert not (_ROOT / "resources.py").exists()
+
+
+def test_status_auto_clear_rules() -> None:
+    from geo_assistant.core.status_clear import STATUS_CLEAR_MS, should_auto_clear
+
+    assert STATUS_CLEAR_MS == 4000
+    assert should_auto_clear("ok")
+    assert should_auto_clear("ok", "connection.saved")
+    assert should_auto_clear("plain", "status.copied")
+    assert should_auto_clear("plain", "connection.canceled")
+    assert not should_auto_clear("alert")
+    assert not should_auto_clear("guide")
+    assert not should_auto_clear("plain", "status.ready")
+    assert not should_auto_clear("plain")
+
+
+def test_help_guide_covers_workflow_steps() -> None:
+    from geo_assistant.core.help_guide import SECTIONS, body_html, help_html
+    from geo_assistant.core.i18n import catalog_pairs, set_language, text
+
+    pairs = catalog_pairs()
+    assert pairs["tab.help"][0] == "راهنما"
+    assert "Help" in pairs["tab.help"][1]
+    for title_key, body_key in SECTIONS:
+        assert title_key in pairs
+        assert body_key in pairs
+        assert "sk-" not in pairs[body_key][0].lower()
+        assert "sk-" not in pairs[body_key][1].lower()
+    set_language("fa")
+    html_fa = help_html()
+    assert "پیکربندی اتصال" in html_fa
+    assert "تست اتصال" in html_fa
+    assert "تولید" in html_fa
+    assert "<script" not in html_fa.lower()
+    assert body_html("خط\n• مورد یک\n• مورد دو").count("<li>") == 2
+    set_language("en")
+    html_en = help_html()
+    assert "Configure the connection" in html_en
+    assert "Test the connection" in html_en
+    assert "Generate" in html_en
+    assert text("help.safety.title").startswith("10")
+    set_language("fa")
+
+
+def test_vazirmatn_fonts_are_local_and_licensed() -> None:
+    font_dir = _ROOT / "fonts" / "vazirmatn"
+    ofl = (font_dir / "OFL.txt").read_text(encoding="utf-8")
+    notice = (font_dir / "NOTICE.txt").read_text(encoding="utf-8")
+    assert "SIL OPEN FONT LICENSE" in ofl
+    assert "v33.003" in notice
+    assert "rastikerdar/vazirmatn" in notice
+    faces = (
+        "Vazirmatn-Regular.ttf",
+        "Vazirmatn-Medium.ttf",
+        "Vazirmatn-SemiBold.ttf",
+        "Vazirmatn-Bold.ttf",
+    )
+    for name in faces:
+        assert (font_dir / name).is_file(), name
+    source = (_ROOT / "ui" / "typeface.py").read_text(encoding="utf-8")
+    assert "FAMILY = \"Vazirmatn\"" in source
+    assert "addApplicationFont" in source
+    assert "font_css" in source
+    assert "http://" not in source and "https://" not in source
+    buttons = (_ROOT / "ui" / "buttons.py").read_text(encoding="utf-8")
+    assert "font_css()" in buttons
 
 
 def test_url_rules() -> None:

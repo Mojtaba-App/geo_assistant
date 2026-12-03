@@ -43,7 +43,7 @@ _MODEL_LIMIT = 400
 class ConnectionBox(QGroupBox):
     """Edit and test the model connection that belongs to one tab."""
 
-    reported = pyqtSignal(str, str)
+    reported = pyqtSignal(str, str, str)  # message, tone, catalog key (may be empty)
 
     def __init__(
         self, profile_id: str, title_key: str, parent: QWidget | None = None
@@ -354,21 +354,31 @@ class ConnectionBox(QGroupBox):
         """Return the visible result and its tone."""
         return self._result_plain, self._result_tone
 
+    def clear_ephemeral_result(self) -> None:
+        """Hide a success/ok result without re-announcing to the dock."""
+        if self._testing or self._result_tone != "ok":
+            return
+        self._result_mode = "key"
+        self._result_key = "connection.test_hint"
+        self._result_values = {}
+        self._paint_result(text("connection.test_hint"), "plain")
+
     def _show_key(self, key: str, tone: str = "alert", **values: object) -> None:
         self._result_mode = "key"
         self._result_key = key
         self._result_values = values
-        self._show(text(key, **values), tone)
+        self._show(text(key, **values), tone, key)
 
     def _show_revalidate(self, message: str) -> None:
         self._result_mode = "revalidate"
-        self._show(message, "alert")
+        self._show(message, "alert", "")
 
-    def _show(self, message: str, tone: str = "alert") -> None:
+    def _show(self, message: str, tone: str = "alert", key: str = "") -> None:
         self._paint_result(message, tone)
-        self.reported.emit(message, tone)
+        self.reported.emit(message, tone, key)
 
     def _render_result(self, announce: bool) -> None:
+        key = ""
         if self._testing and self._progress_key:
             message = self._with_elapsed(text(self._progress_key))
         elif self._result_mode == "tester":
@@ -379,11 +389,12 @@ class ConnectionBox(QGroupBox):
             )
         elif self._result_mode == "key":
             message = text(self._result_key, **self._result_values)
+            key = self._result_key
         else:
             message = self._result_plain
         self._paint_result(message, self._result_tone)
         if announce:
-            self.reported.emit(message, self._result_tone)
+            self.reported.emit(message, self._result_tone, key)
 
     def _tester_message(self, fallback: str) -> str:
         message = self._tester.last_message() or fallback
