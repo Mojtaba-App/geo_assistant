@@ -18,7 +18,7 @@
 
    `python scripts/build_plugin_zip.py`
 
-   خروجی در `dist/geo_assistant-<version>.zip` است و `.git` و `__pycache__` داخلش نیست.
+   خروجی در `dist/geo_assistant-<version>.zip` است. `tests` / `scripts` / `docs` داخل زیپ نیست؛ فایل‌ها با مجوز `0644` ذخیره می‌شوند و `.bandit` و `.secrets.baseline` برای اسکن مخزن رسمی همراه است.
 
 7. زیپ را با **Plugins → Install from ZIP** روی یک پروفایل تمیز امتحان کنید.
 

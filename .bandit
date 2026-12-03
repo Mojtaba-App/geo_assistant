@@ -1,0 +1,4 @@
+[bandit]
+# Run executes user-confirmed PyQGIS after an explicit risk dialog (not remote code).
+skips = B102
+exclude = tests,scripts,docs,.venv,dist

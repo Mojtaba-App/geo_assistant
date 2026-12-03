@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -24,6 +25,8 @@ from geo_assistant.core.packaging import (
     release_problems,
     zip_member_name,
 )
+
+_FILE_MODE = 0o644
 
 
 def main() -> int:
@@ -48,9 +51,19 @@ def main() -> int:
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in files:
             relative = path.relative_to(ROOT)
-            archive.write(path, zip_member_name(relative))
+            _write_file(archive, path, zip_member_name(relative))
     print(f"Wrote {target} ({len(files)} files)")
     return 0
+
+
+def _write_file(archive: zipfile.ZipFile, path: Path, arcname: str) -> None:
+    """Store files as non-executable 0644 to avoid permission scan noise."""
+    info = zipfile.ZipInfo(arcname)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = (_FILE_MODE & 0xFFFF) << 16
+    modified = time.localtime(path.stat().st_mtime)
+    info.date_time = modified[:6]
+    archive.writestr(info, path.read_bytes())
 
 
 def _read_version(metadata: Path) -> str:

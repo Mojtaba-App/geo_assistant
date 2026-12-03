@@ -28,7 +28,11 @@ def run_console_code(source: str) -> tuple[bool, str]:
     try:
         with redirect_stdout(buffer):
             # The Run button is the console: the user confirmed this source.
-            exec(compile(source, "<geo_assistant>", "exec"), namespace, namespace)  # noqa: S102
+            exec(  # nosec B102
+                compile(source, "<geo_assistant>", "exec"),
+                namespace,
+                namespace,
+            )  # noqa: S102
     except Exception as exc:  # noqa: BLE001
         QgsMessageLog.logMessage(
             text("log.run_failed", name=type(exc).__name__),

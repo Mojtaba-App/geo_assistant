@@ -23,18 +23,32 @@ _SKIP_DIR_NAMES = frozenset(
         "agent-transcripts",
         "terminals",
         "dist",
+        # Keep local/dev-only trees out of plugins.qgis.org uploads.
+        "tests",
+        "scripts",
+        "docs",
     }
 )
-_SKIP_FILE_SUFFIXES = (".pyc", ".pyo", ".zip")
+_SKIP_FILE_SUFFIXES = (".pyc", ".pyo", ".zip", ".db")
 _SKIP_FILE_NAMES = frozenset(
-    {".gitignore", ".gitattributes", ".DS_Store", "resources.qrc"}
+    {
+        ".gitignore",
+        ".gitattributes",
+        ".DS_Store",
+        "resources.qrc",
+        "symbology-style.db",
+        "README.html",
+    }
 )
+_EXTRA_ROOT_FILES = (".bandit", ".secrets.baseline")
 _REQUIRED_FILES = (
     "metadata.txt",
     "LICENSE",
     "__init__.py",
     "icon.png",
     "README.md",
+    ".bandit",
+    ".secrets.baseline",
     "fonts/vazirmatn/OFL.txt",
     "fonts/vazirmatn/NOTICE.txt",
     "fonts/vazirmatn/Vazirmatn-Regular.ttf",
@@ -71,7 +85,12 @@ def iter_plugin_files(root: Path) -> list[Path]:
         if _skip_relative(relative):
             continue
         found.append(path)
-    return found
+    # pathlib globs skip dotfiles; security config must ship at plugin root.
+    for name in _EXTRA_ROOT_FILES:
+        path = root / name
+        if path.is_file() and path not in found:
+            found.append(path)
+    return sorted(found, key=lambda item: item.relative_to(root).as_posix())
 
 
 def release_problems(root: Path) -> list[str]:
@@ -107,6 +126,22 @@ def release_problems(root: Path) -> list[str]:
         problems.append("LICENSE does not look like GPL")
     problems.extend(_forbidden_import_problems(root))
     problems.extend(_font_problems(root))
+    problems.extend(_security_config_problems(root))
+    return problems
+
+
+def _security_config_problems(root: Path) -> list[str]:
+    """Require Bandit/secrets config so plugins.qgis.org can validate cleanly."""
+    problems: list[str] = []
+    bandit = root / ".bandit"
+    if bandit.is_file():
+        text = bandit.read_text(encoding="utf-8")
+        if "B102" not in text:
+            problems.append(".bandit must skip B102 for confirmed Run exec")
+    else:
+        problems.append("missing required file: .bandit")
+    if not (root / ".secrets.baseline").is_file():
+        problems.append("missing required file: .secrets.baseline")
     return problems
 
 

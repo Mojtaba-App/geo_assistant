@@ -7,7 +7,7 @@ name=Geo Assistant
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 description=Persian and English dock with a model connection for code, expressions, and Processing
-version=0.10.0
+version=0.10.1
 author=mojtaba abbasi
 email=seyedmojtaba.abbasi@gmail.com
 
@@ -22,10 +22,10 @@ repository=https://github.com/Mojtaba-App/geo_assistant
 hasProcessingProvider=no
 # Keep only the latest few entries here so Plugin Manager stays readable.
 # Full history: docs/CHANGELOG.md
-changelog=0.10.0
+changelog=0.10.1
+    Packaging fixes for plugins.qgis.org security scan: no tests in zip, 0644 modes, Bandit/secrets config.
+    0.10.0
     First public (non-experimental) release for the QGIS Plugin Manager.
-    0.9.1
-    Success status lines return to Ready after 4 seconds; errors and guides stay.
 
 # Tags are comma separated with spaces allowed
 tags=ai, assistant, pyqgis, expression, processing, llm, persian

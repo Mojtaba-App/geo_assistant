@@ -1,4 +1,4 @@
-دستیار هوشمند مکانی (Geo Assistant) 0.10.0
+دستیار هوشمند مکانی (Geo Assistant) 0.10.1
 
 مستند کامل در README.md است. این نسخه عمومی است (experimental=False).
 

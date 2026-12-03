@@ -30,10 +30,21 @@ def test_metadata_supports_qgis3_and_qgis4() -> None:
     fields = dict(re.findall(r"(?m)^([A-Za-z0-9_]+)=(.+)$", text))
     assert fields["qgisMinimumVersion"] == "3.40"
     assert fields["qgisMaximumVersion"] == "4.99"
-    assert fields["version"] == "0.10.0"
+    assert fields["version"] == "0.10.1"
     assert fields["experimental"] == "False"
     assert release_problems(_ROOT) == []
     assert not (_ROOT / "resources.py").exists()
+
+
+def test_release_zip_excludes_dev_trees() -> None:
+    from geo_assistant.core.packaging import iter_plugin_files, zip_member_name
+
+    members = {zip_member_name(path.relative_to(_ROOT)) for path in iter_plugin_files(_ROOT)}
+    assert "geo_assistant/.bandit" in members
+    assert "geo_assistant/.secrets.baseline" in members
+    assert not any("/tests/" in name for name in members)
+    assert not any("/scripts/" in name for name in members)
+    assert not any(name.endswith(".db") for name in members)
 
 
 def test_status_auto_clear_rules() -> None:
@@ -147,8 +158,8 @@ def test_chat_response_and_fence() -> None:
 
 
 def test_chat_redacts_key_and_rejects_html() -> None:
-    secret = "sk-secretsecret"
-    body = '{"error":{"message":"bad key sk-secretsecret"}}'
+    secret = "test-redact-token-000"
+    body = '{"error":{"message":"bad key test-redact-token-000"}}'
     ok, message, content = interpret_chat_http(400, body, None, secret)
     assert not ok
     assert content == ""
