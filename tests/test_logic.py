@@ -30,7 +30,7 @@ def test_metadata_supports_qgis3_and_qgis4() -> None:
     fields = dict(re.findall(r"(?m)^([A-Za-z0-9_]+)=(.+)$", text))
     assert fields["qgisMinimumVersion"] == "3.40"
     assert fields["qgisMaximumVersion"] == "4.99"
-    assert fields["version"] == "0.10.2"
+    assert fields["version"] == "0.10.3"
     assert fields["experimental"] == "False"
     assert fields["author"] == "program4dev"
     assert release_problems(_ROOT) == []
@@ -48,6 +48,28 @@ def test_release_zip_excludes_dev_trees() -> None:
     assert not any(name.endswith(".db") for name in members)
 
 
+def test_new_ux_catalog_keys_exist() -> None:
+    from geo_assistant.core.i18n import catalog_pairs
+
+    pairs = catalog_pairs()
+    for key in (
+        "button.apply_all",
+        "tip.apply_all",
+        "status.first_run",
+        "status.sample_applied",
+        "status.need_output",
+        "connection.saved_next",
+        "connection.tested_next",
+        "connection.applied_all",
+        "sample.fields",
+        "sample.selected",
+        "sample.clip",
+    ):
+        assert key in pairs
+        assert pairs[key][0].strip()
+        assert pairs[key][1].strip()
+
+
 def test_status_auto_clear_rules() -> None:
     from geo_assistant.core.status_clear import STATUS_CLEAR_MS, should_auto_clear
 
@@ -55,10 +77,13 @@ def test_status_auto_clear_rules() -> None:
     assert should_auto_clear("ok")
     assert should_auto_clear("ok", "connection.saved")
     assert should_auto_clear("plain", "status.copied")
+    assert should_auto_clear("plain", "status.sample_applied")
     assert should_auto_clear("plain", "connection.canceled")
+    assert should_auto_clear("plain", "connection.saved_next")
     assert not should_auto_clear("alert")
     assert not should_auto_clear("guide")
     assert not should_auto_clear("plain", "status.ready")
+    assert not should_auto_clear("plain", "status.first_run")
     assert not should_auto_clear("plain")
 
 
@@ -334,6 +359,7 @@ def test_packaging_release_checks_and_skips_caches() -> None:
     assert all("__pycache__" not in item for item in relatives)
     assert all(not item.startswith(".git/") for item in relatives)
     assert all("/dist/" not in f"/{item}" for item in relatives)
+    assert all("/qgis-upload/" not in f"/{item}" for item in relatives)
     assert zip_member_name(Path("LICENSE")).startswith(PLUGIN_FOLDER_NAME + "/")
 
 

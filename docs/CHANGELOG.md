@@ -3,6 +3,19 @@
 Full release history. Plugin Manager shows only the short `changelog` in `metadata.txt`
 (keep that field to the latest few versions).
 
+## 0.10.3
+
+- First-run next-step guidance when a tab has no URL/model yet.
+- **Apply to all tabs** copies one connection to Code, Expression, and Processing (plain-key confirm at most once).
+- Prompt drafts and the last open tab are remembered in QGIS settings (no secrets).
+- Sample buttons replace the request text and point the user to Generate; one extra sample per tab.
+- Generate is the primary action; Run / Apply filter / Open tool stay disabled until there is output.
+- Success lines after save/test/apply-all tell the user the next step.
+- Language flags are smaller and sharper; the English (UK) flag uses correct blue/white/red geometry.
+- `icon.png` resized/optimized for a lighter install zip.
+- Processing toolbox listing is cached between Generate calls in the same session.
+- Upload zips build into local `qgis-upload/` (gitignored).
+
 ## 0.10.2
 
 - Author display name set to `program4dev`.

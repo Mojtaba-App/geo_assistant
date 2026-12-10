@@ -2,13 +2,14 @@
 
 افزونهٔ دوزبانهٔ QGIS برای اتصال به سرویس سازگار با OpenAI. تب‌های **کد**، **عبارت** و **پردازش** هر کدام مدل، نشانی و کلید خودشان را دارند.
 
-نسخهٔ فعلی **0.10.2** است (انتشار عمومی؛ `experimental=False`).
+نسخهٔ فعلی **0.10.3** است (انتشار عمومی؛ `experimental=False`).
 
 ## این نسخه چه می‌کند
 
 - پنل را در سمت راست QGIS باز می‌کند. اگر پنل شناور باشد، اندازهٔ آن با فضای قابل‌استفادهٔ صفحه هماهنگ می‌شود تا زیر نوار وظیفهٔ ویندوز نرود. بخش اتصال و پیام وضعیت اسکرول دارند تا محتوای بلند، دکمه‌ها را نپوشاند.
-- دکمهٔ **فا** یا **EN**، همراه با یک نشان کوچک پرچم، زبان دکمه‌ها، تب‌ها، نمونه‌ها، هشدارها، پنجره‌ها و راهنمای افزونه را همان لحظه عوض می‌کند. فارسی راست‌چین و انگلیسی چپ‌چین است. انتخاب در تنظیمات QGIS می‌ماند و کلید API نیست. توضیح مدل در درخواست بعدی به زبان انتخاب‌شده خواسته می‌شود. متنی که مدل قبلاً نوشته همان زبان خودش می‌ماند.
-- در هر سه تب، جداگانه نشانی پایه، کلید API و نام مدل را نگه می‌دارد.
+- دکمهٔ **فا** یا **EN**، همراه با پرچم فشرده و صحیح (ایران و بریتانیا)، زبان دکمه‌ها، تب‌ها، نمونه‌ها، هشدارها، پنجره‌ها و راهنمای افزونه را همان لحظه عوض می‌کند. فارسی راست‌چین و انگلیسی چپ‌چین است. انتخاب در تنظیمات QGIS می‌ماند و کلید API نیست. توضیح مدل در درخواست بعدی به زبان انتخاب‌شده خواسته می‌شود. متنی که مدل قبلاً نوشته همان زبان خودش می‌ماند.
+- در هر سه تب، جداگانه نشانی پایه، کلید API و نام مدل را نگه می‌دارد. **اعمال روی همهٔ تب‌ها** همان اتصال را روی هر سه تب ذخیره می‌کند. اگر هنوز نشانی/مدل نباشد، پیام راهنمای سه‌مرحله‌ای نشان داده می‌شود.
+- پیش‌نویس درخواست هر تب و آخرین تب باز در تنظیمات QGIS می‌ماند (بدون کلید).
 - **تست اتصال** به مسیر `/models` درخواست می‌فرستد و در صورت موفقیت نام مدل‌ها را در فهرست می‌گذارد. اگر ۲۰ ثانیه پاسخی نرسد، پیام تایم‌اوت می‌گوید برای سرویس داخلی چه وقت VPN را قطع کنید و چه وقت روشن نگه دارید.
 - آزمایش و تولید را با **لغو** یا کلید `Esc` قطع می‌کند.
 - کلید را با `QgsAuthManager` ذخیره می‌کند. اگر رمزنگاری در دسترس نباشد، قبل از نوشتن کلید در تنظیمات معمولی QGIS می‌پرسد.
@@ -17,7 +18,8 @@
 - پس از تست یا ذخیرهٔ موفق، اگر نشانی و مدل هر دو باشند، فرم اتصال جمع می‌شود و فقط نام مدل و میزبان با دکمهٔ «ویرایش اتصال» می‌ماند. باز کردن پنل با اتصال ذخیره‌شده هم همین حالت را نشان می‌دهد. خطا فرم را دوباره باز می‌کند.
 - دکمه‌های Ollama و LM Studio فقط نشانی محلی را در فرم می‌گذارند. کلید ذخیره‌شده تا زدن «ذخیره» عوض نمی‌شود.
 - **تولید** درخواست را به مدل همان تب می‌فرستد. میانبر `Ctrl+Enter` همین کار را می‌کند. اگر ۹۰ ثانیه پاسخ کامل نرسد، پیام تایم‌اوت تولید نشان داده می‌شود. اگر همان متن بعد از خطا دوباره فرستاده شود، متن همان خطا یک بار به مدل داده می‌شود. درخواست دیگر، یا لغو، این یادداشت را نمی‌فرستد.
-- دکمه‌های نمونه زیر کادر درخواست، فقط وقتی آن کادر خالی است متن نمونه را می‌گذارند.
+- دکمه‌های نمونه متن آماده می‌گذارند و در صورت پر بودن کادر آن را جایگزین می‌کنند؛ بعد پیام «حالا تولید» می‌آید.
+- **تولید** دکمهٔ اصلی است. **اجرا** / **اعمال فیلتر** / **باز کردن ابزار** تا وقتی خروجی نباشد غیرفعال می‌مانند.
 - در تب کد، خروجی کد PyQGIS است. **اجرا** فقط پس از خلاصهٔ ریسک و تأیید شما روی نخ اصلی QGIS اجرا می‌شود: کار روی کپی داده، sandbox نبودن اسکن، و اینکه لغو وسط اجرا ممکن نیست. هشدار نحوی و ریسک هم نشان داده می‌شود.
 - بلافاصله بعد از تأیید اجرا، پیام «در حال اجرای کد» و نوار پیشرفت و نشانگر انتظار ماوس می‌آید. چون اجرا روی نخ اصلی است، تا پایان کار QGIS ممکن است کمی مکث کند و Cancel/Esc کد را قطع نمی‌کند.
 - برای نشانی ابری، راهنمای اتصال به سهمیه/هزینه اشاره می‌کند. درخواست تولید با سقف `max_tokens` فرستاده می‌شود و پاسخ خیلی بلند کوتاه می‌شود.
@@ -33,7 +35,7 @@
 
 ## این نسخه چه نمی‌کند
 
-- تاریخچهٔ چندمرحله‌ای گفتگو، قالب آماده و تابع‌های جلالی هنوز اضافه نشده‌اند. فقط یک خطای قبلی، آن هم برای تکرار همان درخواست، فرستاده می‌شود.
+- تاریخچهٔ چندمرحله‌ای گفتگو و تابع‌های جلالی هنوز اضافه نشده‌اند. فقط یک خطای قبلی، آن هم برای تکرار همان درخواست، فرستاده می‌شود. نمونه‌های کوتاه در هر تب هست؛ کتابخانهٔ قالب بزرگ نیست.
 - انتخاب عارضه و ساخت فیلد مجازی هنوز اضافه نشده‌اند.
 - پاسخ مدل به‌صورت جریان (SSE) خوانده نمی‌شود.
 - تب پردازش الگوریتم را خودش اجرا نمی‌کند.
@@ -91,6 +93,8 @@
 
 `python scripts/build_plugin_zip.py`
 
+زیپ در `qgis-upload/geo_assistant-<version>.zip` می‌ماند و این پوشه وارد گیت نمی‌شود.
+
 دود تست با Python خود QGIS:
 
 `python-qgis-ltr.bat scripts\smoke_qgis.py`
@@ -109,13 +113,14 @@ GPL-2.0-or-later. متن سرصفحهٔ فایل‌های پایتون همین 
 
 Bilingual QGIS dock for OpenAI-compatible model connections. The **Code**, **Expression**, and **Processing** tabs each keep their own base URL, API key, and model.
 
-Version **0.10.2** is the public Plugin Manager release (`experimental=False`).
+Version **0.10.3** is the public Plugin Manager release (`experimental=False`).
 
 ## What this version does
 
 - Opens a dock on the right side of QGIS. A floating dock is sized to the usable screen area so it does not sit under the Windows taskbar. The connection block and status line scroll, so long text does not cover the buttons.
-- **فا** and **EN**, each with a small flag mark, switch buttons, tabs, samples, warnings, dialogs, and plugin guidance immediately. Persian is right to left and English is left to right. The choice is stored in QGIS settings and is not an API key. The next model request asks for an explanation in the selected language. Text the model already wrote stays as it was.
-- Stores a separate base URL, API key, and model name on each of the three tabs.
+- **فا** and **EN**, each with a compact correct flag (Iran and UK), switch buttons, tabs, samples, warnings, dialogs, and plugin guidance immediately. Persian is right to left and English is left to right. The choice is stored in QGIS settings and is not an API key. The next model request asks for an explanation in the selected language. Text the model already wrote stays as it was.
+- Stores a separate base URL, API key, and model name on each of the three tabs. **Apply to all tabs** saves the same connection on every work tab. When URL/model are missing, a three-step first-run guide appears.
+- Prompt drafts and the last open tab are remembered in QGIS settings (never the API key).
 - **Test connection** sends `GET /models` and, on success, fills the model list. If nothing arrives in 20 seconds, the timeout message explains when an internal service should stay on VPN.
 - **Cancel** or `Esc` aborts the connection test and generation.
 - Stores the key with `QgsAuthManager`. If encrypted storage is unavailable, it asks before writing the key into ordinary QGIS settings.
@@ -124,7 +129,8 @@ Version **0.10.2** is the public Plugin Manager release (`experimental=False`).
 - After a successful test or save, when both URL and model are present, the connection form collapses to the model, host, and an edit button. A saved connection opens that way. An error expands the form again.
 - The Ollama and LM Studio buttons put a local URL in the form. They do not change a stored key until **Save** is clicked.
 - **Generate** sends the request to that tab's model. `Ctrl+Enter` does the same. Generation times out after 90 seconds. Repeating the same text after a failure sends that error to the model once. A different request, or a cancellation, does not.
-- Sample buttons fill the request box only when it is empty.
+- Sample buttons insert a ready request and replace existing text; the status line then points to Generate.
+- **Generate** is the primary action. **Run** / **Apply filter** / **Open tool** stay disabled until there is output.
 - On the Code tab, **Run** executes on the QGIS main thread only after a risk summary and confirmation: work on a copy, the scan is not a sandbox, and Cancel cannot stop a run already in progress. Syntax and risk warnings appear first.
 - Right after you confirm a run, the status line, progress bar, and wait cursor show that work started. QGIS may pause until the run finishes; Cancel or Esc cannot stop code mid-run.
 - Cloud connection hints mention quota or billing. Generation requests send a `max_tokens` cap, and oversized replies are truncated.
@@ -139,7 +145,7 @@ Version **0.10.2** is the public Plugin Manager release (`experimental=False`).
 
 ## What this version does not do
 
-- Multi-turn chat history, prompt templates, and Jalali helpers are not included yet. One previous error is sent only when the same request is repeated.
+- Multi-turn chat history and Jalali helpers are not included yet. Short samples exist on each tab; there is no large template library. One previous error is sent only when the same request is repeated.
 - Selecting features and adding a virtual field are not included yet.
 - Replies are not read as a server-sent stream.
 - The Processing tab does not execute algorithms itself.
@@ -191,7 +197,7 @@ They cover text direction, mixed-line number isolation, URLs, code scanning, and
 
 ## Before publishing
 
-See `docs/RELEASE.md`. Build a clean zip with `python scripts/build_plugin_zip.py`. Smoke-check under QGIS Python with `scripts/smoke_qgis.py`. `homepage` and `repository` in `metadata.txt` are `https://github.com/Mojtaba-App/geo_assistant`. `tracker` points at Issues. `LICENSE` is GPL-2.0.
+See `docs/RELEASE.md`. Build a clean zip with `python scripts/build_plugin_zip.py`. The file lands in `qgis-upload/` and that folder stays out of git. Smoke-check under QGIS Python with `scripts/smoke_qgis.py`. `homepage` and `repository` in `metadata.txt` are `https://github.com/Mojtaba-App/geo_assistant`. `tracker` points at Issues. `LICENSE` is GPL-2.0.
 
 ## License
 

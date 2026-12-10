@@ -23,6 +23,7 @@ _SKIP_DIR_NAMES = frozenset(
         "agent-transcripts",
         "terminals",
         "dist",
+        "qgis-upload",
         # Keep local/dev-only trees out of plugins.qgis.org uploads.
         "tests",
         "scripts",

@@ -18,15 +18,45 @@ from .i18n import text
 LOG_TAG = "Geo Assistant"
 
 _PROVIDER_RANK = {"native": 0, "qgis": 1, "gdal": 2, "3d": 3, "grass": 4}
+_LINE_CACHE: list[str] | None = None
+_LINE_CACHE_TOKEN: tuple[int, int] | None = None
 
 
 def algorithm_catalog(prompt: str) -> str:
     """Return installed toolbox lines that match the request."""
+    return "\n".join(rank_catalog(_catalog_lines(), prompt))
+
+
+def clear_catalog_cache() -> None:
+    """Drop the cached toolbox listing (tests / provider reload)."""
+    global _LINE_CACHE, _LINE_CACHE_TOKEN
+    _LINE_CACHE = None
+    _LINE_CACHE_TOKEN = None
+
+
+def _catalog_lines() -> list[str]:
+    """Cache full toolbox lines; refresh when algorithm count or registry id changes."""
+    global _LINE_CACHE, _LINE_CACHE_TOKEN
+    registry = QgsApplication.processingRegistry()
+    if registry is None:
+        clear_catalog_cache()
+        return []
+    algorithms = list(registry.algorithms())
+    token = (id(registry), len(algorithms))
+    if _LINE_CACHE is not None and _LINE_CACHE_TOKEN == token:
+        return _LINE_CACHE
+    visible = [
+        algorithm
+        for algorithm in algorithms
+        if algorithm is not None and not _blocked(algorithm)
+    ]
     lines = [
         f"{algorithm.id()} | {algorithm.displayName()}"
-        for algorithm in sorted(_visible_algorithms(), key=_sort_key)
+        for algorithm in sorted(visible, key=_sort_key)
     ]
-    return "\n".join(rank_catalog(lines, prompt))
+    _LINE_CACHE = lines
+    _LINE_CACHE_TOKEN = token
+    return lines
 
 
 def algorithm_label(algorithm_id: str) -> str:

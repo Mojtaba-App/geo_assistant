@@ -41,10 +41,12 @@ _TEXT: dict[str, tuple[str, str]] = {
     "help.start.body": (
         "از منو یا نوارابزار «دستیار مکانی» را باز کنید.\n"
         "با دکمه‌های فا / EN زبان پنل را عوض کنید؛ انتخاب ذخیره می‌شود.\n"
-        "سه تب کاری دارید: کد، عبارت، پردازش. هر تب اتصال مدل خودش را دارد.",
+        "سه تب کاری دارید: کد، عبارت، پردازش. هر تب می‌تواند اتصال خودش را داشته باشد.\n"
+        "آخرین تب و پیش‌نویس درخواست در تنظیمات QGIS می‌ماند.",
         "Open Geo Assistant from the menu or toolbar.\n"
         "Use FA / EN to switch the panel language; the choice is saved.\n"
-        "There are three work tabs: Code, Expression, and Processing. Each tab keeps its own model connection.",
+        "There are three work tabs: Code, Expression, and Processing. Each tab may keep its own model connection.\n"
+        "The last tab and prompt drafts stay in QGIS settings.",
     ),
     "help.connect.title": ("۲) پیکربندی اتصال", "2) Configure the connection"),
     "help.connect.body": (
@@ -53,13 +55,15 @@ _TEXT: dict[str, tuple[str, str]] = {
         "• برای سرور محلی دکمهٔ Ollama یا LM Studio را بزنید، یا خودتان http://127.0.0.1:…/v1 بنویسید.\n"
         "برای localhost کلید API می‌تواند خالی بماند. برای سرویس غیرمحلی فقط https پذیرفته می‌شود.\n"
         "نام مدل را بنویسید یا بعد از تست از فهرست انتخاب کنید.\n"
-        "ذخیره را بزنید تا نشانی و مدل در تنظیمات QGIS بماند. کلید در صورت امکان در مدیر احراز هویت ذخیره می‌شود.",
+        "ذخیره را بزنید تا نشانی و مدل در تنظیمات QGIS بماند. کلید در صورت امکان در مدیر احراز هویت ذخیره می‌شود.\n"
+        "اگر همان اتصال برای هر سه تب کافی است، «اعمال روی همهٔ تب‌ها» را بزنید.",
         "In the tab you need, enter the base URL ending at /v1.\n"
         "• Cloud example: https://api.openai.com/v1\n"
         "• For a local server press Ollama or LM Studio, or type http://127.0.0.1:…/v1 yourself.\n"
         "On localhost the API key may stay empty. Non-local addresses must use https.\n"
         "Type a model name, or pick one from the list after a successful test.\n"
-        "Press Save so the URL and model stay in QGIS settings. The key is stored in the auth manager when possible.",
+        "Press Save so the URL and model stay in QGIS settings. The key is stored in the auth manager when possible.\n"
+        "If one connection is enough for all three tabs, press Apply to all tabs.",
     ),
     "help.test.title": ("۳) تست اتصال", "3) Test the connection"),
     "help.test.body": (
@@ -75,10 +79,10 @@ _TEXT: dict[str, tuple[str, str]] = {
     "help.ask.title": ("۴) نوشتن درخواست و نمونه", "4) Write a request and use samples"),
     "help.ask.body": (
         "درخواست را به زبان خودتان در کادر بنویسید.\n"
-        "دکمه‌های نمونه فقط وقتی کادر خالی است متن آماده می‌گذارند.\n"
+        "دکمه‌های نمونه متن آماده می‌گذارند؛ اگر کادر پر باشد جایگزین می‌شود.\n"
         "در تب عبارت و پردازش، لایهٔ برداری هدف را از فهرست همان تب انتخاب کنید.",
         "Write your request in the prompt box in your own words.\n"
-        "Sample buttons fill the box only when it is empty.\n"
+        "Sample buttons insert a ready request; if the box already has text, they replace it.\n"
         "In Expression and Processing, pick the target vector layer from that tab’s list.",
     ),
     "help.generate.title": ("۵) تولید", "5) Generate"),
@@ -195,6 +199,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     "button.copy": ("کپی", "Copy"),
     "button.clear": ("پاک کردن", "Clear"),
     "button.save": ("ذخیره", "Save"),
+    "button.apply_all": ("اعمال روی همهٔ تب‌ها", "Apply to all tabs"),
     "button.test": ("تست اتصال", "Test connection"),
     "button.edit": ("ویرایش اتصال", "Edit connection"),
     "button.open_short": ("باز کردن", "Open"),
@@ -228,6 +233,10 @@ _TEXT: dict[str, tuple[str, str]] = {
         "نشانی، کلید و نام مدل همین تب ذخیره می‌شود",
         "Saves this tab's URL, key, and model",
     ),
+    "tip.apply_all": (
+        "همین نشانی، کلید و مدل روی تب‌های کد، عبارت و پردازش ذخیره می‌شود",
+        "Saves this URL, key, and model on the Code, Expression, and Processing tabs",
+    ),
     "tip.test": (
         "درخواست به مسیر models فرستاده می‌شود و کدی اجرا نمی‌شود",
         "Sends a request to /models and does not run any code",
@@ -250,6 +259,11 @@ _TEXT: dict[str, tuple[str, str]] = {
         "لایه فعال را در یک لایه حافظه موقت کپی کن",
         "Copy the active layer into a temporary memory layer",
     ),
+    "sample.fields": ("فیلدها", "Fields"),
+    "sample.fields.text": (
+        "نام و نوع فیلدهای لایه فعال را فهرست کن",
+        "List the active layer's field names and types",
+    ),
     "sample.population": ("جمعیت", "Population"),
     "sample.population.text": (
         "عوارض با جمعیت بیش از ۱۰۰۰",
@@ -259,6 +273,11 @@ _TEXT: dict[str, tuple[str, str]] = {
     "sample.hectare.text": (
         "مساحت را به هکتار نشان بده",
         "Show the area in hectares",
+    ),
+    "sample.selected": ("انتخاب‌شده", "Selected"),
+    "sample.selected.text": (
+        "فقط عوارض انتخاب‌شده را نگه دار",
+        "Keep only the selected features",
     ),
     "sample.buffer": ("حریم", "Buffer"),
     "sample.buffer.text": (
@@ -270,19 +289,31 @@ _TEXT: dict[str, tuple[str, str]] = {
         "نقاط داخل محدوده و فاصله تا نزدیک‌ترین راه",
         "Points inside an area and the distance to the nearest road",
     ),
+    "sample.clip": ("برش", "Clip"),
+    "sample.clip.text": (
+        "لایه را با محدودهٔ لایهٔ دیگر ببر",
+        "Clip the layer with another layer's boundary",
+    ),
     "status.ready": ("آماده", "Ready"),
-    "status.need_prompt": ("متن درخواست را بنویسید.", "Write a request first."),
+    "status.first_run": (
+        "۱) نشانی و مدل را بگذارید ۲) تست یا ذخیره ۳) درخواست بنویسید و تولید را بزنید. برای یک اتصال مشترک از «اعمال روی همهٔ تب‌ها» استفاده کنید.",
+        "1) Enter URL and model 2) Test or Save 3) Write a request and press Generate. Use Apply to all tabs for one shared connection.",
+    ),
+    "status.need_prompt": (
+        "متن درخواست را بنویسید، بعد تولید را بزنید.",
+        "Write a request, then press Generate.",
+    ),
     "status.need_connection": (
-        "نشانی و نام مدل همین تب را وارد کنید.",
-        "Enter this tab's URL and model name.",
+        "نشانی و نام مدل همین تب را وارد کنید، بعد تست یا ذخیره را بزنید.",
+        "Enter this tab's URL and model, then press Test or Save.",
     ),
     "status.no_processing": (
         "Processing در این QGIS در دسترس نیست.",
         "Processing is not available in this QGIS.",
     ),
-    "status.sample_full": (
-        "کادر درخواست پر است. برای نمونه، اول آن را پاک کنید.",
-        "The request box is not empty. Clear it before using a sample.",
+    "status.sample_applied": (
+        "نمونه در کادر درخواست قرار گرفت. حالا تولید را بزنید.",
+        "Sample placed in the request box. Press Generate next.",
     ),
     "status.nothing_to_copy": ("چیزی برای کپی نیست.", "There is nothing to copy."),
     "status.copied": ("خروجی در حافظه کپی شد.", "Output copied."),
@@ -292,6 +323,10 @@ _TEXT: dict[str, tuple[str, str]] = {
         "ابتدا کد را تولید کنید یا در کادر خروجی بنویسید.",
         "Generate the code first, or type it in the output box.",
     ),
+    "status.need_output": (
+        "اول خروجی بسازید؛ بعد این دکمه فعال می‌شود.",
+        "Create output first; then this button becomes available.",
+    ),
     "status.run_canceled": ("اجرا انجام نشد.", "The run did not start."),
     "status.generate_canceled": ("تولید لغو شد.", "Generation canceled."),
     "status.code_ready": (
@@ -299,8 +334,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "The code is ready. Read it once, then click Run.",
     ),
     "status.expression_ready": (
-        "عبارت در خروجی قرار گرفت.",
-        "The expression is in the output.",
+        "عبارت آماده است. لایه را بررسی کنید و اعمال فیلتر را بزنید.",
+        "The expression is ready. Check the layer, then Apply filter.",
     ),
     "status.no_tool": (
         "ابزار معتبری در پاسخ مدل نبود. درخواست را دقیق‌تر بنویسید.",
@@ -442,6 +477,18 @@ _TEXT: dict[str, tuple[str, str]] = {
         "The API key was saved in QgsSettings without encryption.",
     ),
     "connection.saved": ("اتصال این تب ذخیره شد.", "This tab's connection was saved."),
+    "connection.saved_next": (
+        "اتصال این تب ذخیره شد. حالا درخواست بنویسید و تولید را بزنید.",
+        "This tab's connection was saved. Write a request and press Generate.",
+    ),
+    "connection.tested_next": (
+        "اتصال موفق بود. در صورت نیاز ذخیره کنید، بعد درخواست بنویسید و تولید را بزنید.",
+        "Connection OK. Save if needed, then write a request and press Generate.",
+    ),
+    "connection.applied_all": (
+        "همین اتصال روی هر سه تب ذخیره شد. حالا درخواست بنویسید و تولید را بزنید.",
+        "This connection was saved on all three tabs. Write a request and press Generate.",
+    ),
     "connection.canceled": ("آزمایش اتصال لغو شد.", "Connection test canceled."),
     "connection.preset": (
         "نشانی محلی در فرم گذاشته شد. کلید ذخیره‌شده تا دکمهٔ ذخیره عوض نمی‌شود.",

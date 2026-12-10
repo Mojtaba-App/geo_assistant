@@ -57,6 +57,12 @@ from .core.runner import (
     restore_previous_subset,
     run_console_code,
 )
+from .core.session_prefs import (
+    load_draft,
+    load_last_tab,
+    save_draft,
+    save_last_tab,
+)
 from .ui.bidi import (
     apply_status_color,
     apply_widget_direction,
@@ -155,8 +161,9 @@ class AssistantTab(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
 
+        self.profile_id = profile_id
         self.connection = ConnectionBox(profile_id, title_key)
-        self.connection_scroll = _bound_scroll(self.connection, 210)
+        self.connection_scroll = _bound_scroll(self.connection, 240)
         layout.addWidget(self.connection_scroll)
 
         self.layer_label: QLabel | None = None
@@ -172,6 +179,9 @@ class AssistantTab(QWidget):
 
         self.prompt = PromptEdit(text(hint_key))
         self.prompt.setMinimumHeight(48)
+        draft = load_draft(profile_id)
+        if draft:
+            self.prompt.setPlainText(draft)
         bind_direction(self.prompt, "rtl", top=True, rtl_if_present=True)
         self.sample_buttons: list[tuple[QPushButton, str, str]] = []
         if examples:
@@ -226,6 +236,13 @@ class AssistantTab(QWidget):
             style_button(button, role)
             actions.addWidget(button, index // 2, index % 2)
         layout.addLayout(actions)
+        self.sync_action_enabled()
+
+    def sync_action_enabled(self) -> None:
+        """Keep Run / Filter / Open disabled until there is output to act on."""
+        has_output = bool(self.output.toPlainText().strip() or self.algorithm_ids)
+        self.action_button.setEnabled(has_output)
+        self.copy_button.setEnabled(bool(self.output.toPlainText().strip()))
 
     def retranslate(self) -> None:
         """Switch this tab's labels, samples, and text direction."""
@@ -318,6 +335,7 @@ class GeoAssistantDockWidget(QDockWidget):
             examples=(
                 ("sample.area", "sample.area.text"),
                 ("sample.copy", "sample.copy.text"),
+                ("sample.fields", "sample.fields.text"),
             ),
         )
         self.expression_tab = AssistantTab(
@@ -330,6 +348,7 @@ class GeoAssistantDockWidget(QDockWidget):
             examples=(
                 ("sample.population", "sample.population.text"),
                 ("sample.hectare", "sample.hectare.text"),
+                ("sample.selected", "sample.selected.text"),
             ),
             undo_filter=True,
         )
@@ -344,6 +363,7 @@ class GeoAssistantDockWidget(QDockWidget):
             examples=(
                 ("sample.buffer", "sample.buffer.text"),
                 ("sample.distance", "sample.distance.text"),
+                ("sample.clip", "sample.clip.text"),
             ),
         )
 
@@ -353,6 +373,7 @@ class GeoAssistantDockWidget(QDockWidget):
         self.tabs.addTab(self.expression_tab, text("tab.expression"))
         self.tabs.addTab(self.processing_tab, text("tab.processing"))
         self.tabs.addTab(self.help_tab, text("tab.help"))
+        self.tabs.currentChanged.connect(self._on_tab_changed)
         layout.addWidget(self.tabs, 1)
 
         self.progress = BusyBar()
@@ -374,10 +395,15 @@ class GeoAssistantDockWidget(QDockWidget):
 
         for tab in self._all_tabs():
             tab.connection.reported.connect(self.set_status)
+            tab.connection.appliedAll.connect(self._reload_connections)
             tab.generate_button.clicked.connect(self.generate)
             tab.action_button.clicked.connect(self.run_action)
             tab.copy_button.clicked.connect(self.copy_output)
             tab.clear_button.clicked.connect(self.clear_current)
+            tab.output.textChanged.connect(tab.sync_action_enabled)
+            tab.prompt.textChanged.connect(
+                lambda current=tab: self._persist_draft(current)
+            )
             for button, _label_key, text_key in tab.sample_buttons:
                 button.clicked.connect(
                     lambda _checked=False, current=tab, sample=text_key: (
@@ -400,6 +426,8 @@ class GeoAssistantDockWidget(QDockWidget):
                 )
         self.topLevelChanged.connect(lambda _floating: self._fit_available_screen())
         self.retranslate()
+        self._restore_last_tab()
+        self._offer_first_run_guide()
 
         self._chat = ChatClient(self)
         self._chat.finished.connect(self._on_chat_finished)
@@ -655,15 +683,18 @@ class GeoAssistantDockWidget(QDockWidget):
     def run_action(self) -> None:
         """Run reviewed code, or apply the expression as a layer filter."""
         tab = self._current_tab()
-        text = tab.output.toPlainText().strip()
+        if not tab.action_button.isEnabled():
+            self.show_status("status.need_output", "plain")
+            return
+        payload = tab.output.toPlainText().strip()
         if tab is self.code_tab:
-            self._run_code(text)
+            self._run_code(payload)
             return
         if tab is self.processing_tab:
-            self._open_processing(tab, text)
+            self._open_processing(tab, payload)
             return
         layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
-        ok, message = apply_subset(layer, text)
+        ok, message = apply_subset(layer, payload)
         if ok:
             self._clear_failure(tab)
         else:
@@ -678,10 +709,48 @@ class GeoAssistantDockWidget(QDockWidget):
         self._show_known(message, "ok" if ok else "alert")
 
     def _use_sample(self, tab: AssistantTab, text_key: str) -> None:
-        if tab.prompt.toPlainText().strip():
-            self.show_status("status.sample_full", "plain")
-            return
         tab.prompt.setPlainText(text(text_key))
+        self._persist_draft(tab)
+        self.show_status("status.sample_applied", "plain")
+
+    def _persist_draft(self, tab: AssistantTab) -> None:
+        save_draft(tab.profile_id, tab.prompt.toPlainText())
+
+    def _reload_connections(self) -> None:
+        sender = self.sender()
+        for tab in self._all_tabs():
+            if tab.connection is sender:
+                continue
+            tab.connection.reload_from_settings()
+
+    def _restore_last_tab(self) -> None:
+        tab_id = load_last_tab()
+        mapping = {
+            PROFILE_CODE: 0,
+            PROFILE_EXPRESSION: 1,
+            PROFILE_PROCESSING: 2,
+            "help": 3,
+        }
+        self.tabs.setCurrentIndex(mapping.get(tab_id, 0))
+
+    def _on_tab_changed(self, index: int) -> None:
+        ids = (PROFILE_CODE, PROFILE_EXPRESSION, PROFILE_PROCESSING, "help")
+        if 0 <= index < len(ids):
+            save_last_tab(ids[index])
+        if index < 3:
+            self._offer_first_run_guide()
+
+    def _offer_first_run_guide(self) -> None:
+        if self._generating or self._running:
+            return
+        tab = self._current_tab()
+        if tab.connection.has_usable_connection():
+            return
+        if self._status_mode == "key" and self._status_key in {
+            "status.ready",
+            "status.first_run",
+        }:
+            self.show_status("status.first_run", "guide")
 
     def _show_known(self, message: str, tone: str) -> None:
         key = key_for(message)
@@ -713,6 +782,8 @@ class GeoAssistantDockWidget(QDockWidget):
         tab.prompt.clear()
         tab.output.clear()
         tab.algorithm_ids = []
+        tab.sync_action_enabled()
+        self._persist_draft(tab)
         self.show_status("status.cleared", "plain")
 
     def abort_work(self) -> None:
@@ -725,6 +796,13 @@ class GeoAssistantDockWidget(QDockWidget):
             self._cancel_generate()
 
     def closeEvent(self, event) -> None:
+        for tab in self._all_tabs():
+            self._persist_draft(tab)
+        widget = self.tabs.currentWidget()
+        if isinstance(widget, AssistantTab):
+            save_last_tab(widget.profile_id)
+        elif widget is self.help_tab:
+            save_last_tab("help")
         self.abort_work()
         self.closingPlugin.emit()
         event.accept()
@@ -747,6 +825,7 @@ class GeoAssistantDockWidget(QDockWidget):
         if tab is self.code_tab:
             code, explanation = split_fenced(content)
             tab.output.setPlainText(code)
+            tab.sync_action_enabled()
             if truncated:
                 self.show_status("chat.truncated", "guide")
             elif explanation:
@@ -756,11 +835,13 @@ class GeoAssistantDockWidget(QDockWidget):
             return
         if tab is self.processing_tab:
             self._show_processing_plan(tab, content)
+            tab.sync_action_enabled()
             if truncated:
                 self.show_status("chat.truncated", "guide")
             return
         expression, explanation = expression_from_reply(content)
         tab.output.setPlainText(expression)
+        tab.sync_action_enabled()
         if truncated:
             self.show_status("chat.truncated", "guide")
         elif explanation:
@@ -915,8 +996,11 @@ class GeoAssistantDockWidget(QDockWidget):
                 text("button.cancel") if busy else text("button.generate")
             )
             style_button(tab.generate_button, "cancel" if busy else "generate")
-            tab.action_button.setEnabled(not busy)
             tab.generate_button.setEnabled(True)
+            if busy:
+                tab.action_button.setEnabled(False)
+            else:
+                tab.sync_action_enabled()
         if busy:
             self.progress.start()
         else:
@@ -925,12 +1009,13 @@ class GeoAssistantDockWidget(QDockWidget):
     def _set_run_busy(self, busy: bool) -> None:
         """Show the busy bar while main-thread code runs; QGIS may pause."""
         self._running = busy
-        self.code_tab.action_button.setEnabled(not busy)
         self.code_tab.generate_button.setEnabled(not busy)
         if busy:
+            self.code_tab.action_button.setEnabled(False)
             self.progress.start()
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             return
+        self.code_tab.sync_action_enabled()
         self.progress.stop()
         QApplication.restoreOverrideCursor()
 

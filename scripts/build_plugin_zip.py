@@ -3,7 +3,7 @@
 Usage from the plugin root:
 
     python scripts/build_plugin_zip.py
-    python scripts/build_plugin_zip.py --out dist
+    python scripts/build_plugin_zip.py --out qgis-upload
 """
 
 from __future__ import annotations
@@ -34,8 +34,8 @@ def main() -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=ROOT / "dist",
-        help="Directory for the zip file",
+        default=ROOT / "qgis-upload",
+        help="Directory for the upload zip (default: qgis-upload)",
     )
     args = parser.parse_args()
     problems = release_problems(ROOT)

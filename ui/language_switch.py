@@ -1,12 +1,16 @@
-"""Two language buttons with a small painted flag and a text label."""
+"""Two compact language buttons with correctly painted flags."""
 
-from qgis.PyQt.QtCore import Qt, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPixmap
+from qgis.PyQt.QtCore import QSize, Qt, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from qgis.PyQt.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
 
 from ..core.i18n import get_language, text
 from .bidi import rtl_tooltip
 from .typeface import font_css
+
+# Compact flag art; stay sharp on HiDPI via devicePixelRatio.
+_FLAG_W = 14
+_FLAG_H = 9
 
 
 class LanguageSwitch(QWidget):
@@ -29,7 +33,8 @@ class LanguageSwitch(QWidget):
             button.setCheckable(True)
             button.setAutoDefault(False)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setIcon(_flag_icon(code))
+            button.setIcon(_flag_icon(code, button.devicePixelRatioF()))
+            button.setIconSize(QSize(_FLAG_W, _FLAG_H))
             button.clicked.connect(
                 lambda _checked=False, chosen=code: self._choose(chosen)
             )
@@ -46,9 +51,13 @@ class LanguageSwitch(QWidget):
         self._buttons["fa"].setToolTip(rtl_tooltip(text("language.fa")))
         self._buttons["en"].setToolTip(rtl_tooltip(text("language.en")))
         self._buttons[get_language()].setChecked(True)
-        for button in self._buttons.values():
+        for code, button in self._buttons.items():
+            button.setIcon(_flag_icon(code, button.devicePixelRatioF()))
+            button.setIconSize(QSize(_FLAG_W, _FLAG_H))
             button.setStyleSheet(
-                f"QPushButton {{ padding: 2px 8px; border-radius: 8px; {font_css()} }}"
+                "QPushButton {"
+                f" padding: 1px 6px; border-radius: 6px; {font_css()}"
+                "}"
                 "QPushButton:checked { font-weight: 700; }"
             )
 
@@ -57,25 +66,62 @@ class LanguageSwitch(QWidget):
             self.changed.emit(code)
 
 
-def _flag_icon(code: str) -> QIcon:
-    pixmap = QPixmap(18, 12)
+def _flag_icon(code: str, ratio: float = 1.0) -> QIcon:
+    scale = max(1, int(round(ratio))) if ratio else 1
+    width = _FLAG_W * scale
+    height = _FLAG_H * scale
+    pixmap = QPixmap(width, height)
     pixmap.fill(Qt.GlobalColor.transparent)
+    pixmap.setDevicePixelRatio(float(scale))
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
     if code == "fa":
-        painter.fillRect(0, 0, 18, 4, QColor("#239f40"))
-        painter.fillRect(0, 4, 18, 4, QColor("#ffffff"))
-        painter.fillRect(0, 8, 18, 4, QColor("#da0000"))
+        _paint_iran(painter, width, height)
     else:
-        painter.fillRect(0, 0, 18, 12, QColor("#012169"))
-        pen = painter.pen()
-        pen.setColor(QColor("#ffffff"))
-        pen.setWidth(2)
-        painter.setPen(pen)
-        painter.drawLine(0, 0, 18, 12)
-        painter.drawLine(18, 0, 0, 12)
-        painter.drawLine(0, 6, 18, 6)
-        painter.drawLine(9, 0, 9, 12)
+        _paint_uk(painter, width, height)
     painter.end()
-    icon = QIcon(pixmap)
-    return icon
+    return QIcon(pixmap)
+
+
+def _paint_iran(painter: QPainter, width: int, height: int) -> None:
+    """Iran: green / white / red horizontal bands (1:1:1)."""
+    band = max(1, height // 3)
+    painter.fillRect(0, 0, width, band, QColor("#239F40"))
+    painter.fillRect(0, band, width, height - 2 * band, QColor("#FFFFFF"))
+    painter.fillRect(0, height - band, width, band, QColor("#DA0000"))
+
+
+def _paint_uk(painter: QPainter, width: int, height: int) -> None:
+    """United Kingdom: blue field, white saltire/cross, red saltire/cross."""
+    blue = QColor("#012169")
+    white = QColor("#FFFFFF")
+    red = QColor("#C8102E")
+    painter.fillRect(0, 0, width, height, blue)
+
+    # St Andrew's white saltire (diagonal).
+    white_diag = max(2, round(height * 0.28))
+    _draw_saltire(painter, width, height, white, white_diag)
+    # St Patrick's red saltire on the white (thinner).
+    red_diag = max(1, round(height * 0.12))
+    _draw_saltire(painter, width, height, red, red_diag)
+
+    # St George's white fimbriation, then red cross.
+    white_cross = max(3, round(min(width, height) * 0.36))
+    red_cross = max(1, round(min(width, height) * 0.18))
+    cx = width // 2
+    cy = height // 2
+    painter.fillRect(0, cy - white_cross // 2, width, white_cross, white)
+    painter.fillRect(cx - white_cross // 2, 0, white_cross, height, white)
+    painter.fillRect(0, cy - red_cross // 2, width, red_cross, red)
+    painter.fillRect(cx - red_cross // 2, 0, red_cross, height, red)
+
+
+def _draw_saltire(
+    painter: QPainter, width: int, height: int, color: QColor, thickness: int
+) -> None:
+    pen = QPen(color)
+    pen.setWidth(max(1, thickness))
+    pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+    painter.setPen(pen)
+    painter.drawLine(0, 0, width - 1, height - 1)
+    painter.drawLine(0, height - 1, width - 1, 0)

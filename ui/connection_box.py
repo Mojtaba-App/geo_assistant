@@ -21,7 +21,12 @@ from ..core.connection_test import ConnectionTester
 from ..core.i18n import is_rtl, text
 from ..core.notices import persian_digits
 from ..core.presets import LOCAL_PRESETS
-from ..core.profiles import ProfileDraft, load_profile, save_profile
+from ..core.profiles import (
+    ProfileDraft,
+    load_profile,
+    save_profile,
+    save_profile_to_all,
+)
 from ..core.urls import is_loopback, normalize_base_url, validate_base_url
 from .bidi import (
     align_persian,
@@ -44,6 +49,7 @@ class ConnectionBox(QGroupBox):
     """Edit and test the model connection that belongs to one tab."""
 
     reported = pyqtSignal(str, str, str)  # message, tone, catalog key (may be empty)
+    appliedAll = pyqtSignal()  # other tabs should reload from settings
 
     def __init__(
         self, profile_id: str, title_key: str, parent: QWidget | None = None
@@ -57,6 +63,7 @@ class ConnectionBox(QGroupBox):
         self._result_tone = "plain"
         self._result_mode = "key"
         self._result_key = "connection.test_hint"
+        self._result_values: dict[str, object] = {}
         self._trimmed = False
         self._collapsed = False
         self._presets: list[tuple[QPushButton, str]] = []
@@ -96,6 +103,12 @@ class ConnectionBox(QGroupBox):
         self.save_button.setAutoDefault(False)
         self.save_button.clicked.connect(self.save)
         style_button(self.save_button, "save")
+
+        self.apply_all_button = QPushButton()
+        self.apply_all_button.setObjectName(f"applyAllConnection_{profile_id}")
+        self.apply_all_button.setAutoDefault(False)
+        self.apply_all_button.clicked.connect(self.apply_to_all)
+        style_button(self.apply_all_button, "apply_all")
 
         self.test_button = QPushButton()
         self.test_button.setObjectName(f"testConnection_{profile_id}")
@@ -151,6 +164,7 @@ class ConnectionBox(QGroupBox):
         buttons = QHBoxLayout()
         buttons.addWidget(self.test_button)
         buttons.addWidget(self.save_button)
+        buttons.addWidget(self.apply_all_button)
         buttons.addStretch(1)
 
         self._details = QWidget()
@@ -177,6 +191,62 @@ class ConnectionBox(QGroupBox):
 
     def save(self) -> None:
         """Validate and store this tab's connection."""
+        draft = self._validated_draft()
+        if draft is None:
+            return
+        warning = save_profile(draft, self)
+        if warning == "key.not_saved":
+            self._show_key(warning, "alert")
+            return
+        if warning:
+            self._show_key(warning, "alert")
+            return
+        self._show_key("connection.saved_next", "ok")
+        if draft.base_url and draft.model:
+            self._set_collapsed(True)
+
+    def apply_to_all(self) -> None:
+        """Save this form onto all three work tabs."""
+        draft = self._validated_draft()
+        if draft is None:
+            return
+        warning = save_profile_to_all(draft, self)
+        if warning == "key.not_saved":
+            self._show_key(warning, "alert")
+            return
+        if warning and warning != "key.saved_plain":
+            self._show_key(warning, "alert")
+            return
+        self.appliedAll.emit()
+        if warning == "key.saved_plain":
+            self._show_key("key.saved_plain", "alert")
+        else:
+            self._show_key("connection.applied_all", "ok")
+        if draft.base_url and draft.model:
+            self._set_collapsed(True)
+
+    def reload_from_settings(self) -> None:
+        """Refresh fields after another tab copied its connection here."""
+        if self._testing:
+            return
+        profile = load_profile(self.profile_id)
+        self.base_url.setText(profile.base_url)
+        self.api_key.setText(profile.api_key)
+        self.model.setEditText(profile.model)
+        initial_key, initial_tone = _initial_key(profile.key_storage)
+        self._result_mode = "key"
+        self._result_key = initial_key
+        self._result_values = {}
+        self._paint_result(text(initial_key), initial_tone)
+        self._set_collapsed(bool(profile.base_url.strip() and profile.model.strip()))
+
+    def has_usable_connection(self) -> bool:
+        """True when URL and model are both present in the form."""
+        return bool(
+            self.base_url.text().strip() and self.model.currentText().strip()
+        )
+
+    def _validated_draft(self) -> ProfileDraft | None:
         url = normalize_base_url(self.base_url.text())
         self.base_url.setText(url)
         if url:
@@ -184,19 +254,12 @@ class ConnectionBox(QGroupBox):
             if error:
                 self._set_collapsed(False)
                 self._show_revalidate(error)
-                return
+                return None
         model = self.model.currentText().strip()
         self.model.setEditText(model)
-        warning = save_profile(
-            ProfileDraft(self.profile_id, url, model, self.api_key.text().strip()),
-            self,
+        return ProfileDraft(
+            self.profile_id, url, model, self.api_key.text().strip()
         )
-        if warning:
-            self._show_key(warning, "alert")
-            return
-        self._show_key("connection.saved", "ok")
-        if url and model:
-            self._set_collapsed(True)
 
     def toggle_test(self) -> None:
         """Start a test, or cancel the one that is already running."""
@@ -247,7 +310,13 @@ class ConnectionBox(QGroupBox):
                 apply_widget_direction(line, line.text(), default="ltr", top=False)
         self._trimmed = len(ids) > _MODEL_LIMIT
         self._result_mode = "tester"
-        self._show(self._tester_message(message), "ok" if ok else "alert")
+        if ok:
+            self._result_mode = "key"
+            self._result_key = "connection.tested_next"
+            self._result_values = {}
+            self._show(text("connection.tested_next"), "ok", "connection.tested_next")
+        else:
+            self._show(self._tester_message(message), "alert")
         if ok and self.model.currentText().strip():
             self._set_collapsed(True)
         elif not ok:
@@ -263,7 +332,13 @@ class ConnectionBox(QGroupBox):
         self._testing = busy
         self.test_button.setText(text("button.cancel") if busy else text("button.test"))
         style_button(self.test_button, "cancel" if busy else "test")
-        for widget in (self.base_url, self.api_key, self.model, self.save_button):
+        for widget in (
+            self.base_url,
+            self.api_key,
+            self.model,
+            self.save_button,
+            self.apply_all_button,
+        ):
             widget.setEnabled(not busy)
         if busy:
             self._progress_key = "progress.connect"
@@ -336,6 +411,8 @@ class ConnectionBox(QGroupBox):
         self.model.setToolTip(rtl_tooltip(text("hint.model")))
         self.save_button.setText(text("button.save"))
         self.save_button.setToolTip(rtl_tooltip(text("tip.save")))
+        self.apply_all_button.setText(text("button.apply_all"))
+        self.apply_all_button.setToolTip(rtl_tooltip(text("tip.apply_all")))
         if not self._testing:
             self.test_button.setText(text("button.test"))
         self.test_button.setToolTip(rtl_tooltip(text("tip.test")))

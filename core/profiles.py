@@ -79,18 +79,58 @@ def load_profile(profile_id: str) -> Profile:
     return Profile(profile_id, url, model, api_key, storage or "none")
 
 
-def save_profile(draft: ProfileDraft, parent: QWidget | None) -> str:
-    """Store one connection. Return a Persian warning, or an empty string."""
+def save_profile(
+    draft: ProfileDraft,
+    parent: QWidget | None,
+    *,
+    allow_plain: bool | None = None,
+) -> str:
+    """Store one connection. Return a catalog warning key, or an empty string."""
     settings = QgsSettings()
     settings.setValue(_url_key(draft.profile_id), normalize_base_url(draft.base_url))
     settings.setValue(_model_key(draft.profile_id), draft.model.strip())
-    warning = _save_key(settings, draft, parent)
+    warning = _save_key(settings, draft, parent, allow_plain=allow_plain)
     _clear_legacy_if_saved(settings)
     return warning
 
 
+def save_profile_to_all(draft: ProfileDraft, parent: QWidget | None) -> str:
+    """Copy one connection onto Code, Expression, and Processing tabs.
+
+    The plain-key confirmation appears at most once. Returns a catalog warning
+    key or an empty string.
+    """
+    warning = ""
+    allow_plain: bool | None = None
+    for profile_id in _PROFILE_IDS:
+        copy = ProfileDraft(
+            profile_id,
+            draft.base_url,
+            draft.model,
+            draft.api_key,
+        )
+        result = save_profile(copy, parent, allow_plain=allow_plain)
+        if result == "key.not_saved":
+            return result
+        if result == "key.saved_plain":
+            allow_plain = True
+            warning = result
+        elif result and not warning:
+            warning = result
+    return warning
+
+
+def profile_ids() -> tuple[str, ...]:
+    """Return the three work-tab profile ids."""
+    return _PROFILE_IDS
+
+
 def _save_key(
-    settings: QgsSettings, draft: ProfileDraft, parent: QWidget | None
+    settings: QgsSettings,
+    draft: ProfileDraft,
+    parent: QWidget | None,
+    *,
+    allow_plain: bool | None = None,
 ) -> str:
     secret_key = _secret_key(draft.profile_id)
     plain_key = _plain_key(draft.profile_id)
@@ -105,7 +145,9 @@ def _save_key(
         settings.remove(plain_key)
         settings.setValue(flag_key, "auth")
         return ""
-    if not _ask_plain_storage(parent):
+    if allow_plain is False:
+        return "key.not_saved"
+    if allow_plain is not True and not _ask_plain_storage(parent):
         return "key.not_saved"
     settings.setValue(plain_key, api_key)
     settings.setValue(flag_key, "settings")

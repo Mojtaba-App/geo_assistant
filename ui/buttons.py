@@ -16,6 +16,7 @@ _ICONS = {
     "cancel": QStyle.StandardPixmap.SP_DialogCancelButton,
     "filter": QStyle.StandardPixmap.SP_DialogApplyButton,
     "toolbox": QStyle.StandardPixmap.SP_DirIcon,
+    "apply_all": QStyle.StandardPixmap.SP_ArrowForward,
 }
 _LIGHT = {
     "test": "#0d47a1",
@@ -27,6 +28,7 @@ _LIGHT = {
     "cancel": "#b71c1c",
     "filter": "#00695c",
     "toolbox": "#01579b",
+    "apply_all": "#283593",
 }
 _DARK = {
     "test": "#90caf9",
@@ -38,7 +40,9 @@ _DARK = {
     "cancel": "#ef9a9a",
     "filter": "#80cbc4",
     "toolbox": "#81d4fa",
+    "apply_all": "#9fa8da",
 }
+_PRIMARY_ROLES = frozenset({"generate"})
 
 
 def style_button(button: QPushButton, role: str) -> None:
@@ -47,10 +51,26 @@ def style_button(button: QPushButton, role: str) -> None:
     button.setIcon(button.style().standardIcon(pixmap))
     button.setProperty("geoRole", role)
     color = _color(button, role)
-    button.setStyleSheet(
-        f"QPushButton {{ color: {color}; font-weight: 600; {font_css()} }}"
-    )
+    if role in _PRIMARY_ROLES:
+        fill = _primary_fill(button)
+        button.setStyleSheet(
+            "QPushButton {"
+            f" color: {color}; font-weight: 700; padding: 4px 8px;"
+            f" border: 1px solid {color}; border-radius: 6px;"
+            f" background-color: {fill}; {font_css()}"
+            "}"
+            "QPushButton:disabled { opacity: 0.55; }"
+        )
+    else:
+        button.setStyleSheet(
+            f"QPushButton {{ color: {color}; font-weight: 600; {font_css()} }}"
+        )
     button.setCursor(Qt.CursorShape.PointingHandCursor)
+
+
+def _primary_fill(widget: QWidget) -> str:
+    window = widget.palette().color(QPalette.ColorRole.Window)
+    return "rgba(74, 20, 140, 0.12)" if window.lightness() >= 140 else "rgba(206, 147, 216, 0.18)"
 
 
 def restyle_buttons(root: QWidget) -> None:
