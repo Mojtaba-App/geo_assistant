@@ -8,6 +8,8 @@ Full release history. Plugin Manager shows only the short `changelog` in `metada
 - Apply filter rejects Field Calculator / geometry expressions (`$geometry`, `area()`, `transform()`, …) before they hit OGR, with a clear bilingual message.
 - Expression system prompt, samples, help, and tooltips steer users to provider SQL subset filters.
 - After Generate, calculator-style output shows an alert instead of inviting Apply filter.
+- Generate requires a vector layer (active layer on Code; selected layer on Expression/Processing) and shows a clear message when missing.
+- While generate, connection test, or code run is in progress, other tabs and side actions stay locked; only Cancel on the owning operation remains.
 
 ## 0.10.3
 

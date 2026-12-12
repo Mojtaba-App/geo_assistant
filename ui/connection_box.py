@@ -50,6 +50,7 @@ class ConnectionBox(QGroupBox):
 
     reported = pyqtSignal(str, str, str)  # message, tone, catalog key (may be empty)
     appliedAll = pyqtSignal()  # other tabs should reload from settings
+    busyChanged = pyqtSignal(bool)  # connection test started/stopped
 
     def __init__(
         self, profile_id: str, title_key: str, parent: QWidget | None = None
@@ -340,11 +341,33 @@ class ConnectionBox(QGroupBox):
             self.apply_all_button,
         ):
             widget.setEnabled(not busy)
+        for button, _url in self._presets:
+            button.setEnabled(not busy)
+        self._edit_button.setEnabled(not busy)
         if busy:
             self._progress_key = "progress.connect"
             self.progress.start()
         else:
             self.progress.stop()
+        self.busyChanged.emit(busy)
+
+    def set_session_locked(self, locked: bool) -> None:
+        """Disable this form while another tab owns the session (unless testing)."""
+        if self._testing:
+            return
+        enabled = not locked
+        for widget in (
+            self.base_url,
+            self.api_key,
+            self.model,
+            self.save_button,
+            self.apply_all_button,
+            self.test_button,
+            self._edit_button,
+        ):
+            widget.setEnabled(enabled)
+        for button, _url in self._presets:
+            button.setEnabled(enabled)
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)

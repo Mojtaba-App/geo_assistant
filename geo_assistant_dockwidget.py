@@ -1,6 +1,6 @@
 """رابط پنل دستیار. هر تب اتصال مدل خودش را دارد."""
 
-from qgis.core import Qgis
+from qgis.core import Qgis, QgsVectorLayer
 from qgis.gui import QgsMapLayerComboBox
 from qgis.PyQt.QtCore import QEvent, QRect, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QGuiApplication, QKeySequence
@@ -53,6 +53,7 @@ from .core.profiles import (
 )
 from .core.reply_text import expression_from_reply, split_fenced
 from .core.runner import (
+    active_vector_layer,
     apply_subset,
     map_context,
     restore_previous_subset,
@@ -241,9 +242,45 @@ class AssistantTab(QWidget):
 
     def sync_action_enabled(self) -> None:
         """Keep Run / Filter / Open disabled until there is output to act on."""
+        if getattr(self, "_session_locked", False):
+            self.action_button.setEnabled(False)
+            self.copy_button.setEnabled(False)
+            return
         has_output = bool(self.output.toPlainText().strip() or self.algorithm_ids)
         self.action_button.setEnabled(has_output)
         self.copy_button.setEnabled(bool(self.output.toPlainText().strip()))
+
+    def set_session_locked(
+        self,
+        locked: bool,
+        *,
+        owner: bool = False,
+        allow_cancel_generate: bool = False,
+    ) -> None:
+        """Lock controls while another operation runs; owner may keep Cancel."""
+        self._session_locked = locked
+        self._session_owner = owner and locked
+        interactive = not locked or owner
+        self.prompt.setReadOnly(locked)
+        self.output.setReadOnly(locked)
+        if self.layer_combo is not None:
+            self.layer_combo.setEnabled(not locked)
+        for button, _label_key, _text_key in self.sample_buttons:
+            button.setEnabled(not locked)
+        self.clear_button.setEnabled(not locked)
+        if self.undo_button is not None:
+            self.undo_button.setEnabled(not locked)
+        if locked and not owner:
+            self.generate_button.setEnabled(False)
+            self.connection.set_session_locked(True)
+        elif locked and owner:
+            # ConnectionBox keeps its own Cancel while testing.
+            self.connection.set_session_locked(True)
+            self.generate_button.setEnabled(allow_cancel_generate)
+        else:
+            self.connection.set_session_locked(False)
+            self.generate_button.setEnabled(True)
+        self.sync_action_enabled()
 
     def retranslate(self) -> None:
         """Switch this tab's labels, samples, and text direction."""
@@ -397,6 +434,7 @@ class GeoAssistantDockWidget(QDockWidget):
         for tab in self._all_tabs():
             tab.connection.reported.connect(self.set_status)
             tab.connection.appliedAll.connect(self._reload_connections)
+            tab.connection.busyChanged.connect(self._on_connection_busy)
             tab.generate_button.clicked.connect(self.generate)
             tab.action_button.clicked.connect(self.run_action)
             tab.copy_button.clicked.connect(self.copy_output)
@@ -631,6 +669,9 @@ class GeoAssistantDockWidget(QDockWidget):
         if self._generating:
             self._cancel_generate()
             return
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
         tab = self._current_tab()
         user_prompt = tab.prompt.toPlainText().strip()
         if not user_prompt:
@@ -640,6 +681,15 @@ class GeoAssistantDockWidget(QDockWidget):
         model = tab.connection.model.currentText().strip()
         if not base_url or not model:
             self.show_status("status.need_connection")
+            return
+        layer = self._layer_for_tab(tab)
+        if layer is None:
+            key = (
+                "status.need_active_layer"
+                if tab is self.code_tab
+                else "status.need_layer"
+            )
+            self.show_status(key)
             return
         systems = {
             self.code_tab: code_system,
@@ -653,8 +703,7 @@ class GeoAssistantDockWidget(QDockWidget):
             self._failure.get(profile_id, ""),
         )
         prompt = user_prompt + note
-        layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
-        context = map_context(layer, include_active=tab is self.code_tab)
+        context = map_context(layer, include_active=False)
         if context:
             prompt += "\n\n" + context
         if tab is self.processing_tab:
@@ -683,6 +732,9 @@ class GeoAssistantDockWidget(QDockWidget):
 
     def run_action(self) -> None:
         """Run reviewed code, or apply the expression as a layer filter."""
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
         tab = self._current_tab()
         if not tab.action_button.isEnabled():
             self.show_status("status.need_output", "plain")
@@ -694,7 +746,7 @@ class GeoAssistantDockWidget(QDockWidget):
         if tab is self.processing_tab:
             self._open_processing(tab, payload)
             return
-        layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
+        layer = self._layer_for_tab(tab)
         ok, message = apply_subset(layer, payload)
         if ok:
             self._clear_failure(tab)
@@ -704,15 +756,28 @@ class GeoAssistantDockWidget(QDockWidget):
 
     def undo_filter(self) -> None:
         """Restore the subset saved before the latest filter on the chosen layer."""
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
         tab = self.expression_tab
-        layer = tab.layer_combo.currentLayer() if tab.layer_combo is not None else None
+        layer = self._layer_for_tab(tab)
         ok, message = restore_previous_subset(layer)
         self._show_known(message, "ok" if ok else "alert")
 
     def _use_sample(self, tab: AssistantTab, text_key: str) -> None:
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
         tab.prompt.setPlainText(text(text_key))
         self._persist_draft(tab)
         self.show_status("status.sample_applied", "plain")
+
+    def _layer_for_tab(self, tab: AssistantTab) -> QgsVectorLayer | None:
+        """Return the vector layer this tab should use, or None."""
+        if tab.layer_combo is not None:
+            layer = tab.layer_combo.currentLayer()
+            return layer if isinstance(layer, QgsVectorLayer) else None
+        return active_vector_layer()
 
     def _persist_draft(self, tab: AssistantTab) -> None:
         save_draft(tab.profile_id, tab.prompt.toPlainText())
@@ -742,7 +807,7 @@ class GeoAssistantDockWidget(QDockWidget):
             self._offer_first_run_guide()
 
     def _offer_first_run_guide(self) -> None:
-        if self._generating or self._running:
+        if self._session_busy():
             return
         tab = self._current_tab()
         if tab.connection.has_usable_connection():
@@ -779,6 +844,9 @@ class GeoAssistantDockWidget(QDockWidget):
         self.show_status("status.copied", "plain")
 
     def clear_current(self) -> None:
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
         tab = self._current_tab()
         tab.prompt.clear()
         tab.output.clear()
@@ -795,6 +863,51 @@ class GeoAssistantDockWidget(QDockWidget):
             tab.abort_connection_test()
         if self._generating:
             self._cancel_generate()
+
+    def _on_connection_busy(self, _busy: bool) -> None:
+        self._apply_session_lock()
+
+    def _session_busy(self) -> bool:
+        if self._generating or self._running:
+            return True
+        return any(tab.connection.is_testing() for tab in self._all_tabs())
+
+    def _busy_owner_tab(self) -> AssistantTab | None:
+        if self._generating and self._busy_tab is not None:
+            return self._busy_tab
+        if self._running:
+            return self.code_tab
+        for tab in self._all_tabs():
+            if tab.connection.is_testing():
+                return tab
+        return None
+
+    def _apply_session_lock(self) -> None:
+        """Freeze other tabs and side actions while one operation is in flight."""
+        busy = self._session_busy()
+        owner = self._busy_owner_tab()
+        self.languages.setEnabled(not busy)
+        current = self.tabs.currentWidget()
+        for index in range(self.tabs.count()):
+            widget = self.tabs.widget(index)
+            if not busy:
+                self.tabs.setTabEnabled(index, True)
+            else:
+                self.tabs.setTabEnabled(index, widget is current)
+        for tab in self._all_tabs():
+            is_owner = owner is tab
+            tab.set_session_locked(
+                busy,
+                owner=is_owner,
+                allow_cancel_generate=bool(
+                    is_owner and self._generating and not self._running
+                ),
+            )
+        if not busy:
+            for tab in self._all_tabs():
+                if not tab.connection.is_testing():
+                    style_button(tab.generate_button, "generate")
+                    tab.generate_button.setText(text("button.generate"))
 
     def closeEvent(self, event) -> None:
         for tab in self._all_tabs():
@@ -994,33 +1107,28 @@ class GeoAssistantDockWidget(QDockWidget):
         return (self.code_tab, self.expression_tab, self.processing_tab)
 
     def _set_generate_busy(self, busy: bool) -> None:
-        for tab in self._all_tabs():
-            tab.generate_button.setText(
-                text("button.cancel") if busy else text("button.generate")
-            )
-            style_button(tab.generate_button, "cancel" if busy else "generate")
-            tab.generate_button.setEnabled(True)
-            if busy:
-                tab.action_button.setEnabled(False)
-            else:
-                tab.sync_action_enabled()
+        owner = self._busy_tab
+        if busy and owner is not None:
+            owner.generate_button.setText(text("button.cancel"))
+            style_button(owner.generate_button, "cancel")
         if busy:
             self.progress.start()
         else:
             self.progress.stop()
+            self._busy_tab = None
+        self._apply_session_lock()
 
     def _set_run_busy(self, busy: bool) -> None:
         """Show the busy bar while main-thread code runs; QGIS may pause."""
         self._running = busy
-        self.code_tab.generate_button.setEnabled(not busy)
         if busy:
-            self.code_tab.action_button.setEnabled(False)
             self.progress.start()
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+            self._apply_session_lock()
             return
-        self.code_tab.sync_action_enabled()
         self.progress.stop()
         QApplication.restoreOverrideCursor()
+        self._apply_session_lock()
 
     def _current_tab(self) -> AssistantTab:
         widget = self.tabs.currentWidget()

@@ -11,7 +11,7 @@ version=0.10.4
 author=program4dev
 email=seyedmojtaba.abbasi@gmail.com
 
-about=Persian/English QGIS dock (3.40-4.x) with OpenAI-compatible connections for Code, Expression, and Processing. Blocks Field Calculator expressions on Apply filter, shared apply-to-all connection, prompt drafts, next-step guidance, compact language flags, and Help. Generate replies, run reviewed PyQGIS after confirmation, filter layers, or open official Processing tools. The code scan is not a sandbox.
+about=Persian/English QGIS dock (3.40-4.x) with OpenAI-compatible connections for Code, Expression, and Processing. Requires a vector layer before Generate, locks other tabs while busy, blocks Field Calculator expressions on Apply filter, shared apply-to-all connection, prompt drafts, and Help. Generate replies, run reviewed PyQGIS after confirmation, filter layers, or open official Processing tools. The code scan is not a sandbox.
 
 tracker=https://github.com/Mojtaba-App/geo_assistant/issues
 repository=https://github.com/Mojtaba-App/geo_assistant
@@ -23,7 +23,7 @@ hasProcessingProvider=no
 # Keep only the latest few entries here so Plugin Manager stays readable.
 # Full history: docs/CHANGELOG.md
 changelog=0.10.4
-    Block Field Calculator geometry expressions on Apply filter with a clear message; steer Expression tab to provider SQL; update samples, help, and system prompt.
+    Require a vector layer before Generate; lock other tabs during busy operations; block Field Calculator expressions on Apply filter; steer Expression tab to provider SQL.
     0.10.3
     Clearer first-run guidance, apply connection to all tabs, prompt drafts, sample templates that replace text, primary Generate button, smaller correct language flags, lighter icon, Processing catalog cache.
     0.10.2

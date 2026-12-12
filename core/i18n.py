@@ -88,12 +88,14 @@ _TEXT: dict[str, tuple[str, str]] = {
     "help.generate.title": ("۵) تولید", "5) Generate"),
     "help.generate.body": (
         "تولید را بزنید یا Ctrl+Enter.\n"
+        "بدون لایهٔ برداری درخواست فرستاده نمی‌شود: در تب کد لایهٔ فعال QGIS، در تب عبارت و پردازش لایهٔ انتخاب‌شده در همان تب.\n"
         "پاسخ از مدل همان تب می‌آید و در کادر خروجی نشان داده می‌شود.\n"
-        "تا وقتی تولید تمام نشده، دکمه به لغو عوض می‌شود؛ Esc هم لغو می‌کند.\n"
+        "تا وقتی تولید، تست اتصال یا اجرا در جریان است، تب‌ها و دکمه‌های دیگر قفل‌اند؛ لغو یا Esc همان کار را قطع می‌کند.\n"
         "برای نشانی ابری، تولید ممکن است هزینه یا سهمیه داشته باشد و پاسخ سقف توکن دارد.",
         "Press Generate or Ctrl+Enter.\n"
+        "Without a vector layer the request is not sent: Code uses the active QGIS layer; Expression and Processing use the layer chosen in that tab.\n"
         "The reply comes from that tab’s model and appears in the output box.\n"
-        "While generation runs, the button becomes Cancel; Esc also cancels.\n"
+        "While generate, connection test, or run is in progress, other tabs and buttons stay locked; Cancel or Esc stops that work.\n"
         "Cloud URLs may use quota or billing, and replies are capped by a token limit.",
     ),
     "help.output.title": ("۶) خروجی، کپی و پاک کردن", "6) Output, copy, and clear"),
@@ -306,6 +308,18 @@ _TEXT: dict[str, tuple[str, str]] = {
     "status.need_connection": (
         "نشانی و نام مدل همین تب را وارد کنید، بعد تست یا ذخیره را بزنید.",
         "Enter this tab's URL and model, then press Test or Save.",
+    ),
+    "status.need_layer": (
+        "برای تولید، یک لایهٔ برداری در فهرست همین تب انتخاب کنید. بدون لایه درخواست به مدل فرستاده نمی‌شود.",
+        "To generate, choose a vector layer in this tab’s list. Without a layer, the request is not sent.",
+    ),
+    "status.need_active_layer": (
+        "برای تولید، یک لایهٔ برداری را در QGIS فعال کنید. بدون لایه درخواست به مدل فرستاده نمی‌شود.",
+        "To generate, activate a vector layer in QGIS. Without a layer, the request is not sent.",
+    ),
+    "status.busy_locked": (
+        "یک عملیات در حال انجام است. تا پایان یا لغو، تب‌ها و دکمه‌های دیگر قفل‌اند.",
+        "An operation is in progress. Other tabs and buttons stay locked until it finishes or is canceled.",
     ),
     "status.no_processing": (
         "Processing در این QGIS در دسترس نیست.",

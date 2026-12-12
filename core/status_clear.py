@@ -10,6 +10,7 @@ _EPHEMERAL_PLAIN_KEYS = frozenset(
         "status.copied",
         "status.cleared",
         "status.sample_applied",
+        "status.busy_locked",
         "status.generate_canceled",
         "status.open_canceled",
         "status.run_canceled",

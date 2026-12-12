@@ -47,11 +47,18 @@ def run_console_code(source: str) -> tuple[bool, str]:
     return True, text("run.silent")
 
 
+def active_vector_layer() -> QgsVectorLayer | None:
+    """Return the active map layer when it is a vector layer."""
+    if iface is None:
+        return None
+    layer = iface.activeLayer()
+    return layer if isinstance(layer, QgsVectorLayer) else None
+
+
 def map_context(layer: QgsVectorLayer | None, *, include_active: bool = False) -> str:
     """Describe the project and one layer. Attribute values are never included."""
     if layer is None and include_active:
-        active = iface.activeLayer() if iface is not None else None
-        layer = active if isinstance(active, QgsVectorLayer) else None
+        layer = active_vector_layer()
     lines: list[str] = []
     project = QgsProject.instance()
     if project is not None:

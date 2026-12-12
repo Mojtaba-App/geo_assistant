@@ -65,6 +65,9 @@ def test_new_ux_catalog_keys_exist() -> None:
         "sample.selected",
         "sample.clip",
         "filter.not_subset",
+        "status.need_layer",
+        "status.need_active_layer",
+        "status.busy_locked",
     ):
         assert key in pairs
         assert pairs[key][0].strip()
