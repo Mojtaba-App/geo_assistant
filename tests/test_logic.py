@@ -155,6 +155,9 @@ def test_help_guide_covers_workflow_steps() -> None:
     assert "پیکربندی اتصال" in html_fa
     assert "تست اتصال" in html_fa
     assert "تولید" in html_fa
+    assert "لایهٔ برداری" in html_fa
+    assert "Field Calculator" in html_fa
+    assert "PDF" in html_fa
     assert "<script" not in html_fa.lower()
     assert body_html("خط\n• مورد یک\n• مورد دو").count("<li>") == 2
     set_language("en")
@@ -162,6 +165,9 @@ def test_help_guide_covers_workflow_steps() -> None:
     assert "Configure the connection" in html_en
     assert "Test the connection" in html_en
     assert "Generate" in html_en
+    assert "vector layer" in html_en
+    assert "Field Calculator" in html_en
+    assert "PDF" in html_en
     assert text("help.safety.title").startswith("10")
     set_language("fa")
 

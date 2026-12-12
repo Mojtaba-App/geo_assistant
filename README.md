@@ -17,21 +17,17 @@
 - هنگام تست اتصال و تولید، نوار پیشرفت نشان می‌دهد. تا وقتی اندازهٔ پاسخ معلوم نباشد نوار متحرک است؛ بعد از آن از راست به نسبت بایت‌های دریافت‌شده پر می‌شود. پیام وضعیت، ثانیهٔ سپری‌شده را هم نشان می‌دهد.
 - پس از تست یا ذخیرهٔ موفق، اگر نشانی و مدل هر دو باشند، فرم اتصال جمع می‌شود و فقط نام مدل و میزبان با دکمهٔ «ویرایش اتصال» می‌ماند. باز کردن پنل با اتصال ذخیره‌شده هم همین حالت را نشان می‌دهد. خطا فرم را دوباره باز می‌کند.
 - دکمه‌های Ollama و LM Studio فقط نشانی محلی را در فرم می‌گذارند. کلید ذخیره‌شده تا زدن «ذخیره» عوض نمی‌شود.
-- **تولید** درخواست را به مدل همان تب می‌فرستد. میانبر `Ctrl+Enter` همین کار را می‌کند. اگر ۹۰ ثانیه پاسخ کامل نرسد، پیام تایم‌اوت تولید نشان داده می‌شود. اگر همان متن بعد از خطا دوباره فرستاده شود، متن همان خطا یک بار به مدل داده می‌شود. درخواست دیگر، یا لغو، این یادداشت را نمی‌فرستد.
-- دکمه‌های نمونه متن آماده می‌گذارند و در صورت پر بودن کادر آن را جایگزین می‌کنند؛ بعد پیام «حالا تولید» می‌آید.
-- **تولید** دکمهٔ اصلی است. **اجرا** / **اعمال فیلتر** / **باز کردن ابزار** تا وقتی خروجی نباشد غیرفعال می‌مانند.
-- در تب کد، خروجی کد PyQGIS است. **اجرا** فقط پس از خلاصهٔ ریسک و تأیید شما روی نخ اصلی QGIS اجرا می‌شود: کار روی کپی داده، sandbox نبودن اسکن، و اینکه لغو وسط اجرا ممکن نیست. هشدار نحوی و ریسک هم نشان داده می‌شود.
-- بلافاصله بعد از تأیید اجرا، پیام «در حال اجرای کد» و نوار پیشرفت و نشانگر انتظار ماوس می‌آید. چون اجرا روی نخ اصلی است، تا پایان کار QGIS ممکن است کمی مکث کند و Cancel/Esc کد را قطع نمی‌کند.
-- برای نشانی ابری، راهنمای اتصال به سهمیه/هزینه اشاره می‌کند. درخواست تولید با سقف `max_tokens` فرستاده می‌شود و پاسخ خیلی بلند کوتاه می‌شود.
-- نتیجهٔ اجرا در پنجرهٔ بزرگ‌تر با متن monospace باز می‌شود، قابل انتخاب و کپی است. خروجی کاملاً انگلیسی چپ‌چین است. خط مخلوط فارسی و عدد/واحد، پایهٔ راست‌چین دارد و بخش‌های عدد و لاتین جداگانه چپ‌چین می‌مانند تا ترتیب به‌هم نریزد.
-- در تب عبارت، خروجی یک شرط فیلتر لایه است. **اعمال فیلتر** قبل از نوشتن روی لایه، عبارت‌های Field Calculator (مثل `$geometry` یا `area()`) را رد می‌کند و پیام واضح می‌دهد؛ شرط‌های سازگار با SQL ارائه‌دهنده (مثل OGR) را اعمال می‌کند. خروجی خالی فیلتر را برمی‌دارد. **برگشت فیلتر** فقط یک مرحله در همین نشست است.
-- زمینهٔ درخواست شامل سامانهٔ مختصات پروژه، تعداد لایه‌ها، تعداد عوارض انتخاب‌شده، و نام و نوع فیلد است. مقدار عوارض فرستاده نمی‌شود. تب کد لایهٔ برداری فعال را می‌فرستد. تب عبارت و پردازش فقط لایهٔ انتخاب‌شده در فهرست همان تب را می‌فرستند.
-- در تب پردازش، مدل از ابزارهای مرتبطِ نصب‌شده در جعبه‌ابزار Processing ترتیب مراحل را پیشنهاد می‌دهد؛ حداکثر ۴۰ شناسه، و اگر درخواست با هیچ ابزاری نخورد حداکثر ۱۲ ابزار `native`. شناسهٔ تازه ساخته نمی‌شود. ابزار مخفی، منسوخ و دارای پرچم خطر امنیتی در فهرست نمی‌آید. شناسه‌ای که در همین QGIS نباشد کنار گذاشته می‌شود. خروجی عنوان جعبه‌ابزار را کنار شناسه نشان می‌دهد. **باز کردن ابزار** پنجرهٔ رسمی همان شناسه را با پارامتر خالی باز می‌کند و الگوریتم را از داخل افزونه اجرا نمی‌کند.
-- **کپی** خروجی را در حافظه می‌گذارد و **پاک کردن** درخواست و خروجی همان تب را خالی می‌کند.
-- متن فارسی راست‌چین و متن انگلیسی چپ‌چین است. نشانی، کلید، نام مدل و کد چپ‌چین می‌مانند. پیام وضعیت مخلوط هم عدد و واحد انگلیسی را جدا نگه می‌دارد.
-- پیام خطا قرمز است. ذخیره و تست موفق سبز است. راهنمای نهایی مدل آبی است تا از پیام خطا جدا دیده شود. پیام پایین را می‌شود انتخاب کرد؛ راست‌کلیک «کپی متن» یا `Ctrl+C` آن را کپی می‌کند. اگر چیزی انتخاب نشده باشد، `Ctrl+C` کل پیام را برمی‌دارد.
-- دکمه‌ها آیکن و رنگ جدا دارند.
-- تب **راهنما** مراحل کار را از پیکربندی و تست اتصال تا تولید، کپی، اجرا، فیلتر و Processing به‌صورت کوتاه و دوزبانه شرح می‌دهد.
+- **تولید** درخواست را به مدل همان تب می‌فرستد (`Ctrl+Enter`). بدون لایهٔ برداری ارسال نمی‌شود: تب کد = لایهٔ فعال، تب عبارت/پردازش = لایهٔ همان تب. اگر ۹۰ ثانیه پاسخ کامل نرسد تایم‌اوت می‌آید. تکرار همان متن بعد از خطا، یک‌بار متن خطا را هم می‌فرستد.
+- دکمه‌های نمونه متن آماده می‌گذارند و در صورت پر بودن کادر جایگزین می‌کنند.
+- **تولید** دکمهٔ اصلی است. **اجرا** / **اعمال فیلتر** / **باز کردن ابزار** تا داشتن خروجی غیرفعال‌اند.
+- تا وقتی تولید، تست اتصال یا اجرا در جریان است، تب‌ها و دکمه‌های دیگر قفل‌اند؛ فقط لغو همان کار فعال می‌ماند.
+- در تب کد، **اجرا** پس از خلاصهٔ ریسک و تأیید روی نخ اصلی QGIS اجرا می‌شود. نتیجه در پنجرهٔ جدا باز می‌شود: جدول‌ها با عنوان فارسی راست‌چین و مقادیر لاتین/عددی چپ‌چین؛ دکمه‌های **Copy / TXT / HTML / CSV / Excel / PDF** فقط در همان پنجره‌اند (نه در پنل اصلی).
+- در تب عبارت، **اعمال فیلتر** فقط شرط SQL ارائه‌دهنده (مثل OGR) را می‌پذیرد؛ عبارت Field Calculator مثل `$geometry` یا `area()` رد می‌شود و پیام روشن می‌آید.
+- زمینهٔ درخواست شامل CRS، تعداد لایه‌ها، عوارض انتخاب‌شده و نام/نوع فیلد است؛ مقدار عوارض فرستاده نمی‌شود.
+- در تب پردازش، مدل فقط از ابزارهای نصب‌شده پیشنهاد می‌دهد؛ فهرست بین درخواست‌های همان نشست کش می‌شود. **باز کردن ابزار** فقط دیالوگ رسمی را باز می‌کند و الگوریتم را داخل افزونه اجرا نمی‌کند.
+- در پنل اصلی، **کپی** و **پاک کردن** برای خروجی همان تب‌اند.
+- پیام وضعیت در تم روشن با پنل رنگی خواناتر است (پیشرفت/راهنما آبی‌خاکستری، موفقیت سبز، خطا قرمز، راهنمای مدل آبی).
+- تب **راهنما** همین جریان را دوزبانه و کوتاه شرح می‌دهد.
 
 ## این نسخه چه نمی‌کند
 
@@ -58,17 +54,12 @@
 
 ## استفاده
 
-1. از منو یا نوارابزار **دستیار مکانی** را باز کنید.
-2. با **فا** یا **EN** زبان رابط را انتخاب کنید.
-3. در تب **کد** نشانی را تا `/v1` وارد کنید. نمونه: `https://api.openai.com/v1`. برای سرور محلی دکمهٔ Ollama یا LM Studio را بزنید، یا `http://127.0.0.1:11434/v1` را بنویسید.
-4. برای سرور محلی کلید را خالی بگذارید. برای سرویس ابری کلید را وارد کنید. زدن پیش‌تنظیم محلی، کلید ذخیره‌شده را پاک نمی‌کند.
-5. **تست اتصال** را بزنید.
-6. نام مدل را انتخاب یا تایپ کنید و **ذخیره** را بزنید.
-7. همین کار را در تب **عبارت** و تب **پردازش** جداگانه انجام دهید. ذخیرهٔ یک تب، اتصال تب دیگر را عوض نمی‌کند.
-8. درخواست را بنویسید و **تولید** را بزنید. بعد، در تب کد **اجرا**، در تب عبارت **اعمال فیلتر**، و در تب پردازش **باز کردن ابزار** را بزنید.
-9. در اجرا، پس از تأیید، تا دیدن نتیجهٔ اجرا منتظر بمانید؛ نوار پیشرفت و پیام وضعیت نشان می‌دهد کار شروع شده است.
-
-اگر قبلاً فقط یک اتصال ذخیره شده باشد، هر سه تب همان مقدار را نشان می‌دهند تا هر تب جدا ذخیره شود.
+1. از منو یا نوارابزار **دستیار مکانی** را باز کنید و با **فا** / **EN** زبان را انتخاب کنید.
+2. نشانی را تا `/v1` وارد کنید (نمونه ابری: `https://api.openai.com/v1`؛ محلی: Ollama / LM Studio یا `http://127.0.0.1:11434/v1`).
+3. برای محلی کلید را خالی بگذارید؛ برای ابری کلید را وارد کنید. **تست اتصال**، سپس **ذخیره**. اگر یک اتصال برای هر سه تب کافی است، **اعمال روی همهٔ تب‌ها** را بزنید.
+4. لایهٔ برداری را آماده کنید (فعال در تب کد، یا انتخاب‌شده در تب عبارت/پردازش).
+5. درخواست را بنویسید یا از نمونه استفاده کنید و **تولید** را بزنید.
+6. بعد از تولید: در تب کد **اجرا** (و در پنجرهٔ نتیجه در صورت نیاز Copy/TXT/HTML/CSV/Excel/PDF)، در تب عبارت **اعمال فیلتر**، در تب پردازش **باز کردن ابزار**.
 
 ## امنیت
 
@@ -128,20 +119,16 @@ Version **0.10.4** is the public Plugin Manager release (`experimental=False`).
 - Shows a progress bar during the connection test and generation. It sweeps until the response size is known, then fills from the right by the bytes received. The status line also shows elapsed seconds.
 - After a successful test or save, when both URL and model are present, the connection form collapses to the model, host, and an edit button. A saved connection opens that way. An error expands the form again.
 - The Ollama and LM Studio buttons put a local URL in the form. They do not change a stored key until **Save** is clicked.
-- **Generate** sends the request to that tab's model. `Ctrl+Enter` does the same. Generation times out after 90 seconds. Repeating the same text after a failure sends that error to the model once. A different request, or a cancellation, does not.
-- Sample buttons insert a ready request and replace existing text; the status line then points to Generate.
+- **Generate** (`Ctrl+Enter`) sends the request only when a vector layer is available: active layer on Code, selected layer on Expression/Processing. It times out after 90 seconds. Repeating the same failed prompt sends that error once.
+- Sample buttons insert or replace ready requests.
 - **Generate** is the primary action. **Run** / **Apply filter** / **Open tool** stay disabled until there is output.
-- On the Code tab, **Run** executes on the QGIS main thread only after a risk summary and confirmation: work on a copy, the scan is not a sandbox, and Cancel cannot stop a run already in progress. Syntax and risk warnings appear first.
-- Right after you confirm a run, the status line, progress bar, and wait cursor show that work started. QGIS may pause until the run finishes; Cancel or Esc cannot stop code mid-run.
-- Cloud connection hints mention quota or billing. Generation requests send a `max_tokens` cap, and oversized replies are truncated.
-- The run result opens in a larger dialog with monospace, selectable, copyable text. Pure English output stays left-aligned. Mixed Persian lines keep an RTL base, while numbers and Latin units stay left-to-right so their order does not scramble.
-- On the Expression tab, **Apply filter** rejects Field Calculator geometry expressions (such as `$geometry` or `area()`) with a clear message, then applies provider SQL subset filters (for example OGR). Empty output removes the filter. **Undo filter** restores one previous subset from this QGIS session.
-- The request context includes the project CRS, layer count, selected-feature count, and field names and types. Feature values are never sent. The Code tab uses the active vector layer. The Expression and Processing tabs use only the layer selected in that tab.
-- On the Processing tab, the model receives installed algorithms related to the request: at most 40, or at most 12 `native` tools when nothing matches. The plugin does not invent ids. Hidden, deprecated, and security-risk algorithms are left out. Unknown ids are dropped. The plan shows the toolbox title beside the id. **Open tool** opens the official dialog for that id with empty parameters and does not run the algorithm.
-- **Copy** copies the output. **Clear** empties the request and the output of the current tab.
-- Persian text is right-aligned and English text is left-aligned. URLs, keys, model names, and code stay left-to-right. Mixed status lines keep English numbers and units intact.
-- Errors are red. A successful save or connection test is green. The model's final guide is blue so it is distinct from an error. The bottom message can be selected. Right-click **Copy text**, or press `Ctrl+C`. With no selection, `Ctrl+C` copies the whole message.
-- Buttons have distinct icons and colors.
+- While generate, connection test, or run is in progress, other tabs and buttons stay locked; only that operation’s Cancel stays available.
+- On the Code tab, **Run** executes on the main thread after confirmation. The result dialog shows tables with RTL Persian headers and LTR Latin/numeric values, plus **Copy / TXT / HTML / CSV / Excel / PDF** (export is only there, not on the main dock).
+- On the Expression tab, **Apply filter** accepts provider SQL only and rejects Field Calculator geometry expressions such as `$geometry` or `area()`.
+- Request context includes CRS, layer count, selected-feature count, and field names/types — never attribute values.
+- On the Processing tab, only installed toolbox tools are suggested; the catalog is cached in-session. **Open tool** opens the official dialog and does not run the algorithm inside the plugin.
+- On the main dock, **Copy** and **Clear** act on the current tab’s output.
+- Status colors are clearer on light themes (info/progress panels, green success, red errors, blue model guides).
 
 ## What this version does not do
 
@@ -166,17 +153,12 @@ Enable it in **Plugins → Manage and Install Plugins**. After editing files, ru
 
 ## Use
 
-1. Open **Geo Assistant** from the menu or toolbar.
-2. Choose **فا** or **EN** for the interface language.
-3. On the **Code** tab, set a base URL that ends at `/v1`, such as `https://api.openai.com/v1`. For a local server, click Ollama or LM Studio, or enter `http://127.0.0.1:11434/v1`.
-4. Leave the key empty for a local server. Enter a key for a hosted API. A local preset does not clear a stored key.
-5. Click **Test connection**.
-6. Pick or type a model name and click **Save**.
-7. Repeat separately on the **Expression** and **Processing** tabs. Saving one tab does not change the others.
-8. Write a request and click **Generate**. Then use **Run**, **Apply filter**, or **Open tool** on the matching tab.
-9. After you confirm a run, wait for the result dialog; the progress bar and status line show that work has started.
-
-An older single connection is shown in all three tabs until each tab is saved on its own.
+1. Open **Geo Assistant** and choose **فا** / **EN**.
+2. Set a base URL ending at `/v1` (cloud example: `https://api.openai.com/v1`; local: Ollama / LM Studio or `http://127.0.0.1:11434/v1`).
+3. Leave the key empty for local servers; enter a key for hosted APIs. **Test connection**, then **Save**. Use **Apply to all tabs** when one connection is enough.
+4. Prepare a vector layer (active on Code; selected on Expression/Processing).
+5. Write a request or use a sample, then **Generate**.
+6. After that: **Run** on Code (export from the result window if needed), **Apply filter** on Expression, or **Open tool** on Processing.
 
 ## Security
 

@@ -30,8 +30,8 @@ _TEXT: dict[str, tuple[str, str]] = {
     ),
     "tab.help": ("راهنما", "Help"),
     "tab.help.tip": (
-        "مراحل کار از اتصال تا اجرا، به‌صورت کوتاه و شفاف",
-        "Short clear steps from connection through run",
+        "مراحل کار از اتصال و لایه تا تولید، فیلتر، اجرا و خروجی پرونده",
+        "Short clear steps from connection and layer through generate, filter, run, and file export",
     ),
     "help.intro": (
         "راهنمای سریع استفاده",
@@ -69,44 +69,44 @@ _TEXT: dict[str, tuple[str, str]] = {
     "help.test.body": (
         "تست اتصال را بزنید. درخواست به مسیر /models می‌رود و فهرست مدل‌ها پر می‌شود.\n"
         "اگر خطا دیدید، نشانی، شبکه، VPN و روشن بودن سرویس محلی را بررسی کنید.\n"
-        "با Esc یا لغو می‌توانید تست در حال انجام را قطع کنید.\n"
+        "تا پایان تست، تب‌ها و دکمه‌های دیگر قفل‌اند؛ با لغو یا Esc می‌توانید قطع کنید.\n"
         "پس از تست یا ذخیرهٔ موفق، فرم اتصال جمع می‌شود؛ برای تغییر، «ویرایش اتصال» را بزنید.",
         "Press Test connection. A request goes to /models and fills the model list.\n"
         "If it fails, check the URL, network, VPN, and that a local service is running.\n"
-        "Esc or Cancel can stop an in-progress test.\n"
+        "While the test runs, other tabs and buttons stay locked; Cancel or Esc can stop it.\n"
         "After a successful test or save, the connection form collapses; use Edit connection to change it.",
     ),
     "help.ask.title": ("۴) نوشتن درخواست و نمونه", "4) Write a request and use samples"),
     "help.ask.body": (
         "درخواست را به زبان خودتان در کادر بنویسید.\n"
         "دکمه‌های نمونه متن آماده می‌گذارند؛ اگر کادر پر باشد جایگزین می‌شود.\n"
-        "در تب عبارت و پردازش، لایهٔ برداری هدف را از فهرست همان تب انتخاب کنید.",
+        "قبل از تولید، لایه لازم است: در تب کد لایهٔ فعال QGIS، در تب عبارت و پردازش لایهٔ فهرست همان تب.",
         "Write your request in the prompt box in your own words.\n"
         "Sample buttons insert a ready request; if the box already has text, they replace it.\n"
-        "In Expression and Processing, pick the target vector layer from that tab’s list.",
+        "Before Generate, a layer is required: Code uses the active QGIS layer; Expression and Processing use the layer chosen in that tab.",
     ),
     "help.generate.title": ("۵) تولید", "5) Generate"),
     "help.generate.body": (
         "تولید را بزنید یا Ctrl+Enter.\n"
-        "بدون لایهٔ برداری درخواست فرستاده نمی‌شود: در تب کد لایهٔ فعال QGIS، در تب عبارت و پردازش لایهٔ انتخاب‌شده در همان تب.\n"
-        "پاسخ از مدل همان تب می‌آید و در کادر خروجی نشان داده می‌شود.\n"
-        "تا وقتی تولید، تست اتصال یا اجرا در جریان است، تب‌ها و دکمه‌های دیگر قفل‌اند؛ لغو یا Esc همان کار را قطع می‌کند.\n"
+        "بدون لایهٔ برداری درخواست به مدل فرستاده نمی‌شود و پیام روشن نشان داده می‌شود.\n"
+        "پاسخ در کادر خروجی همان تب می‌آید. تولید دکمهٔ اصلی است؛ اجرا / اعمال فیلتر / باز کردن ابزار تا داشتن خروجی غیرفعال‌اند.\n"
+        "تا وقتی تولید، تست اتصال یا اجرا در جریان است، تب‌ها و دکمه‌های دیگر قفل‌اند؛ فقط لغو همان کار فعال می‌ماند.\n"
         "برای نشانی ابری، تولید ممکن است هزینه یا سهمیه داشته باشد و پاسخ سقف توکن دارد.",
         "Press Generate or Ctrl+Enter.\n"
-        "Without a vector layer the request is not sent: Code uses the active QGIS layer; Expression and Processing use the layer chosen in that tab.\n"
-        "The reply comes from that tab’s model and appears in the output box.\n"
-        "While generate, connection test, or run is in progress, other tabs and buttons stay locked; Cancel or Esc stops that work.\n"
+        "Without a vector layer the request is not sent, and a clear message appears.\n"
+        "The reply appears in that tab’s output. Generate is the primary action; Run / Apply filter / Open tool stay disabled until there is output.\n"
+        "While generate, connection test, or run is in progress, other tabs and buttons stay locked; only that operation’s Cancel stays available.\n"
         "Cloud URLs may use quota or billing, and replies are capped by a token limit.",
     ),
     "help.output.title": ("۶) خروجی، کپی و پاک کردن", "6) Output, copy, and clear"),
     "help.output.body": (
         "خروجی را بخوانید و در صورت نیاز اصلاح کنید.\n"
-        "کپی متن خروجی را در حافظه می‌گذارد.\n"
-        "پاک کردن، درخواست و خروجی همان تب را خالی می‌کند.\n"
+        "در پنل اصلی، کپی متن را در حافظه می‌گذارد و پاک کردن درخواست و خروجی همان تب را خالی می‌کند.\n"
+        "ذخیرهٔ پرونده (Copy / TXT / HTML / CSV / Excel / PDF) فقط در پنجرهٔ نتیجهٔ اجرای تب کد است، نه در پنل اصلی.\n"
         "پیام وضعیت پایین پنل را می‌توانید انتخاب و کپی کنید (راست‌کلیک یا Ctrl+C).",
         "Review the output and edit it if needed.\n"
-        "Copy puts the output text on the clipboard.\n"
-        "Clear empties that tab’s prompt and output.\n"
+        "On the main dock, Copy puts text on the clipboard and Clear empties that tab’s prompt and output.\n"
+        "File export (Copy / TXT / HTML / CSV / Excel / PDF) is only in the Code tab’s run-result window, not on the main dock.\n"
         "You can select and copy the status line at the bottom (right-click or Ctrl+C).",
     ),
     "help.code.title": ("۷) تب کد → اجرا", "7) Code tab → Run"),
@@ -114,27 +114,31 @@ _TEXT: dict[str, tuple[str, str]] = {
         "اجرا کد خروجی را پس از خلاصهٔ ریسک و تأیید شما روی نخ اصلی QGIS اجرا می‌کند.\n"
         "• روی کپی داده کار کنید؛ اسکن امنیتی جعبهٔ شنی نیست.\n"
         "• بعد از شروع اجرا، Cancel/Esc آن را قطع نمی‌کند.\n"
-        "نتیجه در پنجرهٔ بزرگ قابل کپی باز می‌شود.",
+        "نتیجه در پنجرهٔ بزرگ باز می‌شود. جدول‌ها با عنوان فارسی راست‌چین و مقادیر لاتین/عددی چپ‌چین دیده می‌شوند.\n"
+        "در همان پنجره می‌توانید Copy، TXT، HTML، CSV، Excel یا PDF بگیرید.",
         "Run executes the output code on QGIS’s main thread after a risk summary and your confirmation.\n"
         "• Work on a copy of your data; the scan is not a sandbox.\n"
         "• After a run starts, Cancel/Esc cannot stop it.\n"
-        "The result opens in a larger copyable window.",
+        "The result opens in a larger window. Tables show Persian headers right-aligned and Latin/numeric values left-aligned.\n"
+        "In that window you can use Copy, TXT, HTML, CSV, Excel, or PDF.",
     ),
     "help.expression.title": ("۸) تب عبارت → فیلتر", "8) Expression tab → Filter"),
     "help.expression.body": (
         "اعمال فیلتر، شرط را به‌عنوان فیلتر لایه (SQL ارائه‌دهنده مثل OGR) می‌گذارد؛ نه Field Calculator.\n"
-        "عبارت‌هایی با $geometry یا area()/transform() اینجا کار نمی‌کنند؛ برای محاسبه از تب کد یا Field Calculator استفاده کنید.\n"
+        "عبارت‌هایی با $geometry یا area()/transform() قبل از اعمال رد می‌شوند و پیام راهنما می‌آید؛ برای محاسبه از تب کد یا Field Calculator استفاده کنید.\n"
         "خروجی خالی فیلتر را برمی‌دارد. برگشت فیلتر فقط یک مرحله در همین نشست است.",
         "Apply filter sets a layer subset (provider SQL such as OGR), not a Field Calculator expression.\n"
-        "Expressions with $geometry or area()/transform() will not work here; use the Code tab or Field Calculator for calculations.\n"
+        "Expressions with $geometry or area()/transform() are rejected before apply, with a clear message; use the Code tab or Field Calculator for calculations.\n"
         "Empty output removes the filter. Undo filter restores only one previous step in this session.",
     ),
     "help.processing.title": ("۹) تب پردازش → باز کردن ابزار", "9) Processing tab → Open tool"),
     "help.processing.body": (
         "مدل فقط از ابزارهای نصب‌شدهٔ جعبه‌ابزار پیشنهاد می‌دهد؛ شناسهٔ تازه نمی‌سازد.\n"
+        "فهرست ابزارها بین درخواست‌های همان نشست کش می‌شود تا تولید سریع‌تر بماند.\n"
         "باز کردن ابزار، پنجرهٔ رسمی Processing را باز می‌کند و الگوریتم را از داخل افزونه اجرا نمی‌کند.\n"
         "پارامترها را خودتان در همان پنجره پر کنید و اجرا کنید.",
         "The model only suggests installed toolbox tools; it does not invent new ids.\n"
+        "The toolbox listing is cached between Generate calls in the same session for speed.\n"
         "Open tool opens the official Processing dialog and does not run the algorithm inside the plugin.\n"
         "Fill parameters in that dialog and run them yourself.",
     ),
@@ -143,10 +147,12 @@ _TEXT: dict[str, tuple[str, str]] = {
         "کلید API را در چت عمومی یا فایل پروژه نگذارید.\n"
         "کد تولیدشده را قبل از اجرا بخوانید.\n"
         "نشانی غیرمحلی باید https باشد؛ بررسی SSL خاموش نمی‌شود.\n"
+        "تا پایان یک عملیات، تب‌های دیگر قفل می‌مانند تا کار نیمه‌کاره یا دوباره‌کاری پیش نیاید.\n"
         "این افزونه جایگزین پشتیبان‌گیری و بازبینی انسانی نیست.",
         "Do not put an API key in public chat or project files.\n"
         "Read generated code before you run it.\n"
         "Non-local URLs must be https; SSL checks stay on.\n"
+        "While one operation runs, other tabs stay locked to avoid half-finished or conflicting work.\n"
         "This plugin does not replace backups or human review.",
     ),
     "title.code": ("اتصال مدل کد", "Code model"),

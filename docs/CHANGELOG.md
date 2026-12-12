@@ -12,6 +12,7 @@ Full release history. Plugin Manager shows only the short `changelog` in `metada
 - While generate, connection test, or code run is in progress, other tabs and side actions stay locked; only Cancel on the owning operation remains.
 - Light-theme status/progress/hint colors use clearer info panels; run results render tables with RTL headers and LTR values.
 - Run-result dialog exports: Copy, TXT, HTML, CSV, Excel (.xlsx), and PDF (not on the main dock).
+- Help tab, README, and README.txt updated for layer checks, busy lock, filter safety, and export.
 
 ## 0.10.3
 
