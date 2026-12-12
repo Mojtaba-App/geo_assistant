@@ -191,9 +191,19 @@ def test_vazirmatn_fonts_are_local_and_licensed() -> None:
     assert "FAMILY = \"Vazirmatn\"" in source
     assert "addApplicationFont" in source
     assert "font_css" in source
+    assert "report_font" in source
+    assert "report_font_css" in source
     assert "http://" not in source and "https://" not in source
     buttons = (_ROOT / "ui" / "buttons.py").read_text(encoding="utf-8")
     assert "font_css()" in buttons
+    run_dialogs = (_ROOT / "ui" / "run_dialogs.py").read_text(encoding="utf-8")
+    assert "report_font" in run_dialogs
+    assert "monospace_font" not in run_dialogs
+    from geo_assistant.core.export_output import html_document
+
+    page = html_document("نام\tمقدار\nآزمایش\t1")
+    assert "Vazirmatn" in page
+    assert "Consolas" not in page
 
 
 def test_url_rules() -> None:
