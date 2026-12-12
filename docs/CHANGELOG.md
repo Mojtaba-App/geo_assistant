@@ -3,6 +3,12 @@
 Full release history. Plugin Manager shows only the short `changelog` in `metadata.txt`
 (keep that field to the latest few versions).
 
+## 0.10.4
+
+- Apply filter rejects Field Calculator / geometry expressions (`$geometry`, `area()`, `transform()`, …) before they hit OGR, with a clear bilingual message.
+- Expression system prompt, samples, help, and tooltips steer users to provider SQL subset filters.
+- After Generate, calculator-style output shows an alert instead of inviting Apply filter.
+
 ## 0.10.3
 
 - First-run next-step guidance when a tab has no URL/model yet.

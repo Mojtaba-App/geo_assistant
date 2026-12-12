@@ -2,7 +2,7 @@
 
 افزونهٔ دوزبانهٔ QGIS برای اتصال به سرویس سازگار با OpenAI. تب‌های **کد**، **عبارت** و **پردازش** هر کدام مدل، نشانی و کلید خودشان را دارند.
 
-نسخهٔ فعلی **0.10.3** است (انتشار عمومی؛ `experimental=False`).
+نسخهٔ فعلی **0.10.4** است (انتشار عمومی؛ `experimental=False`).
 
 ## این نسخه چه می‌کند
 
@@ -24,7 +24,7 @@
 - بلافاصله بعد از تأیید اجرا، پیام «در حال اجرای کد» و نوار پیشرفت و نشانگر انتظار ماوس می‌آید. چون اجرا روی نخ اصلی است، تا پایان کار QGIS ممکن است کمی مکث کند و Cancel/Esc کد را قطع نمی‌کند.
 - برای نشانی ابری، راهنمای اتصال به سهمیه/هزینه اشاره می‌کند. درخواست تولید با سقف `max_tokens` فرستاده می‌شود و پاسخ خیلی بلند کوتاه می‌شود.
 - نتیجهٔ اجرا در پنجرهٔ بزرگ‌تر با متن monospace باز می‌شود، قابل انتخاب و کپی است. خروجی کاملاً انگلیسی چپ‌چین است. خط مخلوط فارسی و عدد/واحد، پایهٔ راست‌چین دارد و بخش‌های عدد و لاتین جداگانه چپ‌چین می‌مانند تا ترتیب به‌هم نریزد.
-- در تب عبارت، خروجی یک عبارت QGIS است. **اعمال فیلتر** آن را با `QgsExpression` بررسی می‌کند و فیلتر لایه را می‌گذارد. خروجی خالی فیلتر را برمی‌دارد. **برگشت فیلتر** فقط یک مرحله به عقب برمی‌گردد: همان فیلتری که این افزونه در همین نشست روی همان لایه گذاشته است. این حافظه با بستن QGIS از بین می‌رود. فیلتر لایه با SQL ارائه‌دهنده (مثل OGR) اعمال می‌شود؛ عبارت Field Calculator مثل `$geometry` لزوماً آنجا معتبر نیست.
+- در تب عبارت، خروجی یک شرط فیلتر لایه است. **اعمال فیلتر** قبل از نوشتن روی لایه، عبارت‌های Field Calculator (مثل `$geometry` یا `area()`) را رد می‌کند و پیام واضح می‌دهد؛ شرط‌های سازگار با SQL ارائه‌دهنده (مثل OGR) را اعمال می‌کند. خروجی خالی فیلتر را برمی‌دارد. **برگشت فیلتر** فقط یک مرحله در همین نشست است.
 - زمینهٔ درخواست شامل سامانهٔ مختصات پروژه، تعداد لایه‌ها، تعداد عوارض انتخاب‌شده، و نام و نوع فیلد است. مقدار عوارض فرستاده نمی‌شود. تب کد لایهٔ برداری فعال را می‌فرستد. تب عبارت و پردازش فقط لایهٔ انتخاب‌شده در فهرست همان تب را می‌فرستند.
 - در تب پردازش، مدل از ابزارهای مرتبطِ نصب‌شده در جعبه‌ابزار Processing ترتیب مراحل را پیشنهاد می‌دهد؛ حداکثر ۴۰ شناسه، و اگر درخواست با هیچ ابزاری نخورد حداکثر ۱۲ ابزار `native`. شناسهٔ تازه ساخته نمی‌شود. ابزار مخفی، منسوخ و دارای پرچم خطر امنیتی در فهرست نمی‌آید. شناسه‌ای که در همین QGIS نباشد کنار گذاشته می‌شود. خروجی عنوان جعبه‌ابزار را کنار شناسه نشان می‌دهد. **باز کردن ابزار** پنجرهٔ رسمی همان شناسه را با پارامتر خالی باز می‌کند و الگوریتم را از داخل افزونه اجرا نمی‌کند.
 - **کپی** خروجی را در حافظه می‌گذارد و **پاک کردن** درخواست و خروجی همان تب را خالی می‌کند.
@@ -113,7 +113,7 @@ GPL-2.0-or-later. متن سرصفحهٔ فایل‌های پایتون همین 
 
 Bilingual QGIS dock for OpenAI-compatible model connections. The **Code**, **Expression**, and **Processing** tabs each keep their own base URL, API key, and model.
 
-Version **0.10.3** is the public Plugin Manager release (`experimental=False`).
+Version **0.10.4** is the public Plugin Manager release (`experimental=False`).
 
 ## What this version does
 
@@ -135,7 +135,7 @@ Version **0.10.3** is the public Plugin Manager release (`experimental=False`).
 - Right after you confirm a run, the status line, progress bar, and wait cursor show that work started. QGIS may pause until the run finishes; Cancel or Esc cannot stop code mid-run.
 - Cloud connection hints mention quota or billing. Generation requests send a `max_tokens` cap, and oversized replies are truncated.
 - The run result opens in a larger dialog with monospace, selectable, copyable text. Pure English output stays left-aligned. Mixed Persian lines keep an RTL base, while numbers and Latin units stay left-to-right so their order does not scramble.
-- On the Expression tab, **Apply filter** checks the expression with `QgsExpression` and sets the layer filter. An empty output removes the filter. **Undo filter** restores one previous subset: the one this plugin set on that layer during this QGIS session. That memory is cleared when QGIS closes. The layer filter uses provider SQL (for example OGR); a Field Calculator expression such as `$geometry` is not necessarily valid there.
+- On the Expression tab, **Apply filter** rejects Field Calculator geometry expressions (such as `$geometry` or `area()`) with a clear message, then applies provider SQL subset filters (for example OGR). Empty output removes the filter. **Undo filter** restores one previous subset from this QGIS session.
 - The request context includes the project CRS, layer count, selected-feature count, and field names and types. Feature values are never sent. The Code tab uses the active vector layer. The Expression and Processing tabs use only the layer selected in that tab.
 - On the Processing tab, the model receives installed algorithms related to the request: at most 40, or at most 12 `native` tools when nothing matches. The plugin does not invent ids. Hidden, deprecated, and security-risk algorithms are left out. Unknown ids are dropped. The plan shows the toolbox title beside the id. **Open tool** opens the official dialog for that id with empty parameters and does not run the algorithm.
 - **Copy** copies the output. **Clear** empties the request and the output of the current tab.

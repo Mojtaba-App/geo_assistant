@@ -30,7 +30,7 @@ def test_metadata_supports_qgis3_and_qgis4() -> None:
     fields = dict(re.findall(r"(?m)^([A-Za-z0-9_]+)=(.+)$", text))
     assert fields["qgisMinimumVersion"] == "3.40"
     assert fields["qgisMaximumVersion"] == "4.99"
-    assert fields["version"] == "0.10.3"
+    assert fields["version"] == "0.10.4"
     assert fields["experimental"] == "False"
     assert fields["author"] == "program4dev"
     assert release_problems(_ROOT) == []
@@ -64,10 +64,25 @@ def test_new_ux_catalog_keys_exist() -> None:
         "sample.fields",
         "sample.selected",
         "sample.clip",
+        "filter.not_subset",
     ):
         assert key in pairs
         assert pairs[key][0].strip()
         assert pairs[key][1].strip()
+
+
+def test_filter_expr_detects_calculator_not_subset_sql() -> None:
+    from geo_assistant.core.filter_expr import looks_like_field_calculator
+
+    assert looks_like_field_calculator(
+        "round(area(transform($geometry, layer_property(@layer, 'crs'), "
+        "'EPSG:32639')) / 10000, 2)"
+    )
+    assert looks_like_field_calculator("$geometry")
+    assert looks_like_field_calculator("area($geometry)")
+    assert not looks_like_field_calculator('"pop" > 1000')
+    assert not looks_like_field_calculator('"area" > 1000')
+    assert not looks_like_field_calculator("")
 
 
 def test_status_auto_clear_rules() -> None:

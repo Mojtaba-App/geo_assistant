@@ -14,6 +14,7 @@ from qgis.core import (
 )
 from qgis.utils import iface
 
+from .filter_expr import looks_like_field_calculator
 from .filter_history import FilterHistory
 from .i18n import text
 
@@ -79,7 +80,11 @@ def layer_context(layer: QgsVectorLayer | None) -> str:
 
 
 def apply_subset(layer: QgsVectorLayer | None, expression: str) -> tuple[bool, str]:
-    """Validate a QGIS expression and store it as the layer subset."""
+    """Validate text and store it as the provider subset string.
+
+    Field Calculator expressions are rejected up front. Layer filters use
+    provider SQL (for example OGR), not full QgsExpression geometry helpers.
+    """
     if not isinstance(layer, QgsVectorLayer):
         return False, text("filter.need_layer")
     source = expression.strip()
@@ -89,12 +94,17 @@ def apply_subset(layer: QgsVectorLayer | None, expression: str) -> tuple[bool, s
             _FILTERS.remember(layer.id(), previous)
             return True, text("filter.cleared")
         return False, text("filter.clear_failed")
+    if looks_like_field_calculator(source):
+        return False, text("filter.not_subset")
     parsed = QgsExpression(source)
     if parsed.hasParserError():
         detail = parsed.parserErrorString().strip()
         extra = f" {detail}" if detail else ""
         return False, text("filter.invalid", detail=extra)
     if not layer.setSubsetString(source):
+        # Provider rejected it; often still a calculator-style expression.
+        if looks_like_field_calculator(source):
+            return False, text("filter.not_subset")
         return False, text("filter.rejected")
     _FILTERS.remember(layer.id(), previous)
     return True, text("filter.applied")

@@ -32,6 +32,7 @@ from .core.chat_client import (
     processing_system,
 )
 from .core.code_scan import scan_code
+from .core.filter_expr import looks_like_field_calculator
 from .core.followup import followup_note
 from .core.frame_fit import fit_frame
 from .core.i18n import key_for, load_language, remember_language, text
@@ -844,6 +845,8 @@ class GeoAssistantDockWidget(QDockWidget):
         tab.sync_action_enabled()
         if truncated:
             self.show_status("chat.truncated", "guide")
+        elif looks_like_field_calculator(expression):
+            self.show_status("filter.not_subset", "alert")
         elif explanation:
             self._show_known(explanation, "guide")
         else:

@@ -120,12 +120,12 @@ _TEXT: dict[str, tuple[str, str]] = {
     ),
     "help.expression.title": ("۸) تب عبارت → فیلتر", "8) Expression tab → Filter"),
     "help.expression.body": (
-        "اعمال فیلتر عبارت را با QgsExpression بررسی می‌کند و فیلتر لایه را می‌گذارد.\n"
-        "خروجی خالی فیلتر را برمی‌دارد.\n"
-        "برگشت فیلتر فقط یک مرحله به عقب در همین نشست برمی‌گردد.",
-        "Apply filter checks the expression with QgsExpression and sets the layer filter.\n"
-        "Empty output removes the filter.\n"
-        "Undo filter restores only one previous step in this session.",
+        "اعمال فیلتر، شرط را به‌عنوان فیلتر لایه (SQL ارائه‌دهنده مثل OGR) می‌گذارد؛ نه Field Calculator.\n"
+        "عبارت‌هایی با $geometry یا area()/transform() اینجا کار نمی‌کنند؛ برای محاسبه از تب کد یا Field Calculator استفاده کنید.\n"
+        "خروجی خالی فیلتر را برمی‌دارد. برگشت فیلتر فقط یک مرحله در همین نشست است.",
+        "Apply filter sets a layer subset (provider SQL such as OGR), not a Field Calculator expression.\n"
+        "Expressions with $geometry or area()/transform() will not work here; use the Code tab or Field Calculator for calculations.\n"
+        "Empty output removes the filter. Undo filter restores only one previous step in this session.",
     ),
     "help.processing.title": ("۹) تب پردازش → باز کردن ابزار", "9) Processing tab → Open tool"),
     "help.processing.body": (
@@ -183,8 +183,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "Write a request… for example: calculate each feature's area",
     ),
     "hint.expression": (
-        "شرط یا محاسبه را بنویسید… مثلاً: عوارض با جمعیت بیش از ۱۰۰۰",
-        "Write a condition or calculation… for example: features with population over 1000",
+        "شرط فیلتر لایه را بنویسید… مثلاً: عوارض با جمعیت بیش از ۱۰۰۰",
+        "Write a layer-filter condition… for example: features with population over 1000",
     ),
     "hint.processing": (
         "تحلیل را بنویسید… مثلاً: نقاط داخل محدوده و فاصله تا نزدیک‌ترین راه",
@@ -213,8 +213,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "Runs the code after you confirm. This check is not a sandbox.",
     ),
     "tip.filter": (
-        "عبارت خروجی را پس از بررسی، فیلتر لایه می‌کند. متن خالی فیلتر را برمی‌دارد.",
-        "Checks the expression and filters the layer. Empty text removes the filter.",
+        "شرط فیلتر لایه (SQL ارائه‌دهنده) را اعمال می‌کند؛ محاسبهٔ هندسی Field Calculator اینجا نیست. متن خالی فیلتر را برمی‌دارد.",
+        "Applies a layer subset (provider SQL), not a Field Calculator geometry expression. Empty text removes the filter.",
     ),
     "tip.open": (
         "پنجرهٔ رسمی همان ابزار را باز می‌کند. الگوریتم اینجا اجرا نمی‌شود.",
@@ -269,10 +269,10 @@ _TEXT: dict[str, tuple[str, str]] = {
         "عوارض با جمعیت بیش از ۱۰۰۰",
         "Features with population over 1000",
     ),
-    "sample.hectare": ("هکتار", "Hectares"),
+    "sample.hectare": ("مساحت فیلد", "Area field"),
     "sample.hectare.text": (
-        "مساحت را به هکتار نشان بده",
-        "Show the area in hectares",
+        "عوارضی که مقدار فیلد مساحت‌شان از ۱۰۰۰ بیشتر است را فیلتر کن",
+        "Filter features whose area attribute is greater than 1000",
     ),
     "sample.selected": ("انتخاب‌شده", "Selected"),
     "sample.selected.text": (
@@ -334,8 +334,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "The code is ready. Read it once, then click Run.",
     ),
     "status.expression_ready": (
-        "عبارت آماده است. لایه را بررسی کنید و اعمال فیلتر را بزنید.",
-        "The expression is ready. Check the layer, then Apply filter.",
+        "شرط فیلتر آماده است. لایه را بررسی کنید؛ این فیلتر SQL ارائه‌دهنده است نه Field Calculator.",
+        "The filter condition is ready. Check the layer; this is provider SQL, not Field Calculator.",
     ),
     "status.no_tool": (
         "ابزار معتبری در پاسخ مدل نبود. درخواست را دقیق‌تر بنویسید.",
@@ -424,8 +424,12 @@ _TEXT: dict[str, tuple[str, str]] = {
         "The expression is invalid.{detail}",
     ),
     "filter.rejected": (
-        "لایه این فیلتر را نپذیرفت.",
-        "The layer did not accept this filter.",
+        "لایه این فیلتر را نپذیرفت. برای لایه‌های OGR فقط شرط SQL ارائه‌دهنده معتبر است.",
+        "The layer did not accept this filter. For OGR layers only provider SQL conditions are valid.",
+    ),
+    "filter.not_subset": (
+        "این عبارت برای Field Calculator است، نه فیلتر لایه. فیلتر لایه فقط شرط سازگار با SQL ارائه‌دهنده را می‌پذیرد. برای مساحت یا هندسه از تب کد یا Field Calculator استفاده کنید.",
+        "This is a Field Calculator expression, not a layer filter. Layer filters only accept provider SQL conditions. For area or geometry, use the Code tab or Field Calculator.",
     ),
     "filter.applied": (
         "فیلتر روی لایه اعمال شد.",
@@ -711,8 +715,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Return exactly one python fenced block, then a short explanation in English. Do not suggest deleting files.",
     ),
     "system.expression": (
-        "You write one QGIS expression. Return the expression in one text fenced block, then a short explanation in Persian. Do not return Python.",
-        "You write one QGIS expression. Return the expression in one text fenced block, then a short explanation in English. Do not return Python.",
+        "You write one provider-compatible layer filter (subset string), usually simple field comparisons such as \"pop\" > 1000. Do not use Field Calculator geometry helpers: no $geometry, $area, area(), length(), transform(), layer_property, or @layer. Return the filter in one text fenced block, then a short explanation in Persian. Do not return Python.",
+        "You write one provider-compatible layer filter (subset string), usually simple field comparisons such as \"pop\" > 1000. Do not use Field Calculator geometry helpers: no $geometry, $area, area(), length(), transform(), layer_property, or @layer. Return the filter in one text fenced block, then a short explanation in English. Do not return Python.",
     ),
     "system.processing": (
         "You suggest installed QGIS Processing algorithms and the order of analysis steps. Use only algorithm ids that appear in the catalog inside the user message. Return one text fenced block. Each line is: algorithm_id — short Persian reason. Put a short Persian overview before the fence. Do not invent ids, do not return Python, and do not say the tools were executed.",
