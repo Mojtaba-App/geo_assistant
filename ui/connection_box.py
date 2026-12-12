@@ -277,7 +277,7 @@ class ConnectionBox(QGroupBox):
         self._set_collapsed(False)
         self._set_busy(True)
         self._progress_key = "progress.connect"
-        self._show_key(self._progress_key, "plain")
+        self._show_key(self._progress_key, "info")
         self._tester.start(url, self.api_key.text().strip())
 
     def abort(self) -> None:
@@ -385,7 +385,7 @@ class ConnectionBox(QGroupBox):
             self._show_progress()
 
     def _show_progress(self) -> None:
-        self._show(self._with_elapsed(text(self._progress_key)), "plain")
+        self._show(self._with_elapsed(text(self._progress_key)), "info")
 
     def _with_elapsed(self, label: str) -> str:
         seconds = self.progress.elapsed()
@@ -461,7 +461,7 @@ class ConnectionBox(QGroupBox):
         self._result_mode = "key"
         self._result_key = "connection.test_hint"
         self._result_values = {}
-        self._paint_result(text("connection.test_hint"), "plain")
+        self._paint_result(text("connection.test_hint"), "info")
 
     def _show_key(self, key: str, tone: str = "alert", **values: object) -> None:
         self._result_mode = "key"
@@ -518,7 +518,7 @@ def _initial_key(key_storage: str) -> tuple[str, str]:
         return "key.plain_notice", "alert"
     if key_storage == "auth_locked":
         return "key.locked", "alert"
-    return "connection.test_hint", "plain"
+    return "connection.test_hint", "info"
 
 
 def _named_label() -> QLabel:

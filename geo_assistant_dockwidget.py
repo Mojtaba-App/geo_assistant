@@ -79,6 +79,7 @@ from .ui.bidi import (
 from .ui.busy_bar import BusyBar
 from .ui.buttons import restyle_buttons, style_button
 from .ui.connection_box import ConnectionBox
+from .ui.export_bar import ExportBar
 from .ui.help_panel import HelpPanel
 from .ui.language_switch import LanguageSwitch
 from .ui.prompt_edit import PromptEdit
@@ -238,17 +239,26 @@ class AssistantTab(QWidget):
             style_button(button, role)
             actions.addWidget(button, index // 2, index % 2)
         layout.addLayout(actions)
+        self.export_bar = ExportBar()
+        layout.addWidget(self.export_bar)
+        self.output.textChanged.connect(self._sync_export_payload)
+        self._sync_export_payload()
         self.sync_action_enabled()
+
+    def _sync_export_payload(self) -> None:
+        self.export_bar.set_payload(self.output.toPlainText())
 
     def sync_action_enabled(self) -> None:
         """Keep Run / Filter / Open disabled until there is output to act on."""
         if getattr(self, "_session_locked", False):
             self.action_button.setEnabled(False)
             self.copy_button.setEnabled(False)
+            self.export_bar.set_locked(True)
             return
         has_output = bool(self.output.toPlainText().strip() or self.algorithm_ids)
         self.action_button.setEnabled(has_output)
         self.copy_button.setEnabled(bool(self.output.toPlainText().strip()))
+        self.export_bar.set_locked(False)
 
     def set_session_locked(
         self,
@@ -260,7 +270,6 @@ class AssistantTab(QWidget):
         """Lock controls while another operation runs; owner may keep Cancel."""
         self._session_locked = locked
         self._session_owner = owner and locked
-        interactive = not locked or owner
         self.prompt.setReadOnly(locked)
         self.output.setReadOnly(locked)
         if self.layer_combo is not None:
@@ -307,6 +316,7 @@ class AssistantTab(QWidget):
         self.copy_button.setToolTip(rtl_tooltip(text("tip.copy")))
         self.clear_button.setText(text("button.clear"))
         self.clear_button.setToolTip(rtl_tooltip(text("tip.clear")))
+        self.export_bar.retranslate()
 
     def _retarget_sample(self, text_key: str) -> None:
         current = self.prompt.toPlainText()
@@ -439,6 +449,7 @@ class GeoAssistantDockWidget(QDockWidget):
             tab.action_button.clicked.connect(self.run_action)
             tab.copy_button.clicked.connect(self.copy_output)
             tab.clear_button.clicked.connect(self.clear_current)
+            tab.export_bar.reported.connect(self._on_export_reported)
             tab.output.textChanged.connect(tab.sync_action_enabled)
             tab.prompt.textChanged.connect(
                 lambda current=tab: self._persist_draft(current)
@@ -615,7 +626,7 @@ class GeoAssistantDockWidget(QDockWidget):
     def _refresh_status(self) -> None:
         if self._generating:
             self._status_plain = self._busy_text()
-            self._status_tone = "plain"
+            self._status_tone = "info"
         elif self._status_mode == "key":
             self._status_plain = text(self._status_key, **self._status_values)
         elif self._status_mode == "mirror" and self._status_owner is not None:
@@ -720,7 +731,7 @@ class GeoAssistantDockWidget(QDockWidget):
         self._set_generate_busy(True)
         self._status_mode = "progress"
         self._status_plain = self._busy_text()
-        self._status_tone = "plain"
+        self._status_tone = "info"
         self._paint_status()
         self._chat.start(
             base_url,
@@ -1031,9 +1042,12 @@ class GeoAssistantDockWidget(QDockWidget):
     def _show_busy(self) -> None:
         self._status_mode = "progress"
         self._status_plain = self._busy_text()
-        self._status_tone = "plain"
+        self._status_tone = "info"
         self._status_owner = None
         self._paint_status()
+
+    def _on_export_reported(self, key: str, tone: str) -> None:
+        self.show_status(key, tone)
 
     def _show_processing_plan(self, tab: AssistantTab, content: str) -> None:
         steps, overview = processing_steps(content)

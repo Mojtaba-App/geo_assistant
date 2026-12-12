@@ -19,6 +19,8 @@ _EPHEMERAL_PLAIN_KEYS = frozenset(
         "connection.saved_next",
         "connection.tested_next",
         "connection.applied_all",
+        "export.saved",
+        "export.canceled",
     }
 )
 

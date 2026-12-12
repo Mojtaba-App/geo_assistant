@@ -16,15 +16,24 @@ from ..utils.text import (
 from .typeface import font_css
 
 _RED_DARK = "#ffb4ab"
-_RED_LIGHT = "#991b1b"
+_RED_LIGHT = "#8f1d1d"
 _GUIDE_DARK = "#d7e6ff"
-_GUIDE_LIGHT = "#0c3f78"
+_GUIDE_LIGHT = "#0a3d73"
 _GUIDE_GROUND_DARK = "#1b2838"
 _GUIDE_GROUND_LIGHT = "#e7f0fb"
 _OK_DARK = "#b9f6ca"
-_OK_LIGHT = "#0b6b3a"
+_OK_LIGHT = "#0a5c34"
 _OK_GROUND_DARK = "#143024"
 _OK_GROUND_LIGHT = "#e7f6ee"
+# Progress / hints: readable on light themes (not low-contrast gray-on-white).
+_INFO_DARK = "#d5e3f5"
+_INFO_LIGHT = "#123a63"
+_INFO_GROUND_DARK = "#182230"
+_INFO_GROUND_LIGHT = "#e8f0fa"
+_PLAIN_DARK = "#e8eef5"
+_PLAIN_LIGHT = "#1a2b3c"
+_PLAIN_GROUND_DARK = "#151b22"
+_PLAIN_GROUND_LIGHT = "#f2f5f9"
 
 
 def ui_layout_direction() -> Qt.LayoutDirection:
@@ -122,13 +131,21 @@ def apply_status_color(label: QLabel, tone: str) -> str:
         ground = _OK_GROUND_DARK if dark else _OK_GROUND_LIGHT
         _paint_panel(label, color, ground)
         return color
+    if tone in {"info", "progress"}:
+        color = _INFO_DARK if dark else _INFO_LIGHT
+        ground = _INFO_GROUND_DARK if dark else _INFO_GROUND_LIGHT
+        _paint_panel(label, color, ground)
+        return color
     if tone == "alert":
         color = _RED_DARK if dark else _RED_LIGHT
-    else:
-        color = label.palette().color(QPalette.ColorRole.WindowText).name()
-    label.setStyleSheet(
-        f"color: {color}; background: transparent; {font_css()}"
-    )
+        label.setStyleSheet(
+            f"color: {color}; background: transparent; font-weight: 600; {font_css()}"
+        )
+        return color
+    # plain: soft panel so hints stay readable on light QGIS themes
+    color = _PLAIN_DARK if dark else _PLAIN_LIGHT
+    ground = _PLAIN_GROUND_DARK if dark else _PLAIN_GROUND_LIGHT
+    _paint_panel(label, color, ground)
     return color
 
 

@@ -68,10 +68,41 @@ def test_new_ux_catalog_keys_exist() -> None:
         "status.need_layer",
         "status.need_active_layer",
         "status.busy_locked",
+        "export.txt",
+        "export.html",
+        "export.csv",
+        "export.xlsx",
+        "export.pdf",
+        "export.saved",
     ):
         assert key in pairs
         assert pairs[key][0].strip()
         assert pairs[key][1].strip()
+
+
+def test_table_parse_and_export_roundtrip(tmp_path) -> None:
+    from geo_assistant.core.export_output import export_output, html_document, rich_body_html
+    from geo_assistant.core.table_parse import parse_table
+
+    tabular = "نام\tمقدار\nرودخانه\t12.5\nجاده\t3"
+    rows = parse_table(tabular)
+    assert rows == [["نام", "مقدار"], ["رودخانه", "12.5"], ["جاده", "3"]]
+    body = rich_body_html(tabular)
+    assert "<table" in body
+    assert "dir=\"ltr\"" in body
+    assert "رودخانه" in body
+    html = html_document(tabular)
+    assert "charset" in html.lower()
+    txt = tmp_path / "out.txt"
+    assert export_output(txt, "hello", "txt") == ""
+    assert txt.read_text(encoding="utf-8") == "hello"
+    csv_path = tmp_path / "out.csv"
+    assert export_output(csv_path, tabular, "csv") == ""
+    assert "رودخانه" in csv_path.read_text(encoding="utf-8-sig")
+    xlsx = tmp_path / "out.xlsx"
+    assert export_output(xlsx, tabular, "xlsx") == ""
+    assert xlsx.stat().st_size > 40
+    assert export_output(tmp_path / "out.bin", "x", "bin") == "export.unsupported"
 
 
 def test_filter_expr_detects_calculator_not_subset_sql() -> None:

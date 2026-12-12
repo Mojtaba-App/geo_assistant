@@ -1,7 +1,5 @@
 """Confirm a code run and show a large, copyable result."""
 
-import html
-
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -15,15 +13,18 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from ..core.export_output import rich_body_html
 from ..core.i18n import text
-from ..utils.text import contains_rtl_letter, iter_bidi_chunks
+from ..utils.text import contains_rtl_letter
 from .bidi import (
+    apply_status_color,
     message_label_qss,
     set_message_label,
     set_rtl_label,
     ui_layout_direction,
 )
 from .buttons import style_button
+from .export_bar import ExportBar
 from .typeface import apply_plugin_font, monospace_font
 
 
@@ -60,17 +61,20 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     dialog = QDialog(parent)
     dialog.setWindowTitle(text("dialog.result.title"))
     dialog.setLayoutDirection(ui_layout_direction())
-    dialog.resize(560, 420)
-    dialog.setMinimumSize(420, 280)
+    dialog.resize(640, 480)
+    dialog.setMinimumSize(460, 320)
     apply_plugin_font(dialog)
 
     layout = QVBoxLayout(dialog)
     summary = QLabel()
     summary.setWordWrap(True)
+    tone = "ok" if ok else "alert"
+    color = apply_status_color(summary, tone)
     set_rtl_label(
         summary,
         text("dialog.result.ok" if ok else "dialog.result.failed"),
         top=True,
+        color=color,
     )
     layout.addWidget(summary)
 
@@ -87,13 +91,23 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
         output.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
     else:
         output.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
-    output.setHtml(_report_html(report, mixed=mixed))
-    output.setMinimumHeight(220)
+    output.setHtml(_report_document(report))
+    output.setMinimumHeight(240)
     layout.addWidget(output, 1)
 
     note = QLabel()
     note.setWordWrap(True)
     layout.addWidget(note)
+
+    export = ExportBar()
+    export.set_payload(report)
+
+    def on_export(key: str, export_tone: str) -> None:
+        export_color = apply_status_color(note, export_tone)
+        set_message_label(note, text(key), top=True, color=export_color)
+
+    export.reported.connect(on_export)
+    layout.addWidget(export)
 
     buttons = QHBoxLayout()
     copy_button = QPushButton(text("dialog.result.copy"))
@@ -102,7 +116,8 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
 
     def copy_output() -> None:
         QApplication.clipboard().setText(report)
-        set_message_label(note, text("dialog.result.copied"), color="#0b6b3a")
+        color_ok = apply_status_color(note, "ok")
+        set_message_label(note, text("dialog.result.copied"), top=True, color=color_ok)
 
     copy_button.clicked.connect(copy_output)
     buttons.addWidget(copy_button)
@@ -116,20 +131,19 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     dialog.exec()
 
 
-def _report_html(report: str, *, mixed: bool) -> str:
-    mono = (
-        "font-family: Consolas, 'Courier New', monospace;"
-        " white-space: pre-wrap;"
-        " font-size: 12px;"
+def _report_document(report: str) -> str:
+    """Full HTML document fragment for the run result viewer."""
+    body = rich_body_html(report)
+    return (
+        "<html><head><style>"
+        "body{margin:8px;font-family:Consolas,'Courier New',monospace;font-size:12px;}"
+        "table{border-collapse:collapse;width:100%;}"
+        "th,td{border:1px solid #8a97a8;padding:7px 9px;vertical-align:top;}"
+        "th{background:#e7eef8;font-weight:700;}"
+        "td.num,th.num{direction:ltr;text-align:left;"
+        "font-variant-numeric:tabular-nums;}"
+        "tr:nth-child(even) td{background:#f5f8fc;}"
+        "pre{white-space:pre-wrap;margin:0;}"
+        "</style></head><body>"
+        f"{body}</body></html>"
     )
-    if not mixed:
-        safe = html.escape(report).replace("\n", "<br/>")
-        return f'<div dir="ltr" align="left" style="{mono}">{safe}</div>'
-    parts: list[str] = []
-    for kind, chunk in iter_bidi_chunks(report):
-        safe = html.escape(chunk).replace("\n", "<br/>")
-        if kind == "ltr":
-            parts.append(f'<span dir="ltr">{safe}</span>')
-        else:
-            parts.append(safe)
-    return f'<div dir="rtl" align="right" style="{mono}">{"".join(parts)}</div>'
