@@ -13,6 +13,7 @@ Full release history. Plugin Manager shows only the short `changelog` in `metada
 - Light-theme status/progress/hint colors use clearer info panels; run results render tables with RTL headers and LTR values.
 - Run-result dialog exports: Copy, TXT, HTML, CSV, Excel (.xlsx), and PDF (not on the main dock).
 - Help tab, README, and README.txt updated for layer checks, busy lock, filter safety, and export.
+- Run-result viewer (and HTML/PDF export) uses bundled Vazirmatn for Persian and English.
 
 ## 0.10.3
 

@@ -114,12 +114,12 @@ _TEXT: dict[str, tuple[str, str]] = {
         "اجرا کد خروجی را پس از خلاصهٔ ریسک و تأیید شما روی نخ اصلی QGIS اجرا می‌کند.\n"
         "• روی کپی داده کار کنید؛ اسکن امنیتی جعبهٔ شنی نیست.\n"
         "• بعد از شروع اجرا، Cancel/Esc آن را قطع نمی‌کند.\n"
-        "نتیجه در پنجرهٔ بزرگ باز می‌شود. جدول‌ها با عنوان فارسی راست‌چین و مقادیر لاتین/عددی چپ‌چین دیده می‌شوند.\n"
+        "نتیجه در پنجرهٔ بزرگ با فونت محلی Vazirmatn باز می‌شود. جدول‌ها با عنوان فارسی راست‌چین و مقادیر لاتین/عددی چپ‌چین دیده می‌شوند.\n"
         "در همان پنجره می‌توانید Copy، TXT، HTML، CSV، Excel یا PDF بگیرید.",
         "Run executes the output code on QGIS’s main thread after a risk summary and your confirmation.\n"
         "• Work on a copy of your data; the scan is not a sandbox.\n"
         "• After a run starts, Cancel/Esc cannot stop it.\n"
-        "The result opens in a larger window. Tables show Persian headers right-aligned and Latin/numeric values left-aligned.\n"
+        "The result opens in a larger window using the local Vazirmatn font. Tables show Persian headers right-aligned and Latin/numeric values left-aligned.\n"
         "In that window you can use Copy, TXT, HTML, CSV, Excel, or PDF.",
     ),
     "help.expression.title": ("۸) تب عبارت → فیلتر", "8) Expression tab → Filter"),

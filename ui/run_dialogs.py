@@ -23,7 +23,7 @@ from .bidi import (
     ui_layout_direction,
 )
 from .export_bar import ExportBar
-from .typeface import apply_plugin_font, monospace_font
+from .typeface import apply_plugin_font, report_font, report_font_css
 
 
 def confirm_run(parent: QWidget | None, warnings: list[str]) -> bool:
@@ -81,9 +81,16 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     layout.addWidget(output_label)
 
     output = QTextEdit()
+    output.setObjectName("runResultOutput")
     output.setReadOnly(True)
     output.setAcceptRichText(True)
-    output.setFont(monospace_font())
+    output.setFont(report_font())
+    output.setStyleSheet(
+        "QTextEdit {"
+        f" {report_font_css()}"
+        " background: transparent;"
+        "}"
+    )
     mixed = contains_rtl_letter(report)
     if mixed:
         output.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
@@ -121,16 +128,17 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
 def _report_document(report: str) -> str:
     """Full HTML document fragment for the run result viewer."""
     body = rich_body_html(report)
+    face = report_font_css()
     return (
         "<html><head><style>"
-        "body{margin:8px;font-family:Consolas,'Courier New',monospace;font-size:12px;}"
+        f"body{{margin:8px;{face} line-height:1.45;}}"
         "table{border-collapse:collapse;width:100%;}"
-        "th,td{border:1px solid #8a97a8;padding:7px 9px;vertical-align:top;}"
+        f"th,td{{border:1px solid #8a97a8;padding:7px 9px;vertical-align:top;{face}}}"
         "th{background:#e7eef8;font-weight:700;}"
         "td.num,th.num{direction:ltr;text-align:left;"
         "font-variant-numeric:tabular-nums;}"
         "tr:nth-child(even) td{background:#f5f8fc;}"
-        "pre{white-space:pre-wrap;margin:0;}"
+        f"pre{{white-space:pre-wrap;margin:0;{face}}}"
         "</style></head><body>"
         f"{body}</body></html>"
     )

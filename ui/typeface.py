@@ -1,7 +1,8 @@
 """Local Vazirmatn registration for plugin UI text.
 
-Loads only the bundled TTF files under ``fonts/vazirmatn``. Code and report
-panels keep the system fixed font. No network access.
+Loads only the bundled TTF files under ``fonts/vazirmatn``. Code panels keep
+the system fixed font; run-result views use Vazirmatn for Persian and English.
+No network access.
 """
 
 from __future__ import annotations
@@ -69,8 +70,14 @@ def heading_font(base_point_size: int | None = None) -> QFont:
 
 
 def monospace_font() -> QFont:
-    """Keep code and run reports on the system fixed font."""
+    """Keep Code-tab editors on the system fixed font."""
     return QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+
+
+def report_font(point_size: int | None = None) -> QFont:
+    """Run-result viewer font: bundled Vazirmatn for FA and EN text."""
+    size = point_size if point_size and point_size > 0 else 11
+    return ui_font(size)
 
 
 def font_css(extra: str = "") -> str:
@@ -80,6 +87,15 @@ def font_css(extra: str = "") -> str:
     if extra.strip():
         bits.append(extra.strip().rstrip(";"))
     return " ".join(bits)
+
+
+def report_font_css(*, size_px: int = 13) -> str:
+    """CSS font stack for run-result HTML / PDF (local family only)."""
+    ensure_vazirmatn()
+    return (
+        f"font-family: '{FAMILY}', 'Segoe UI', Tahoma, sans-serif;"
+        f" font-size: {max(11, size_px)}px;"
+    )
 
 
 def apply_plugin_font(widget: QWidget) -> None:

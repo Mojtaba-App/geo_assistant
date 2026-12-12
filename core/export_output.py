@@ -12,6 +12,15 @@ from .table_parse import parse_table, table_to_csv
 from ..utils.text import contains_rtl_letter, iter_bidi_chunks
 
 _FORMATS = ("txt", "html", "csv", "xlsx", "pdf")
+_UI_FACE = "Vazirmatn"
+
+
+def _face_css(*, size_px: int = 14) -> str:
+    """Local UI face for HTML/PDF; falls back to common system sans fonts."""
+    return (
+        f"font-family: '{_UI_FACE}', 'Segoe UI', Tahoma, sans-serif;"
+        f" font-size: {max(11, size_px)}px;"
+    )
 
 
 def export_formats() -> tuple[str, ...]:
@@ -49,20 +58,21 @@ def html_document(payload: str) -> str:
     direction = "rtl" if is_rtl() or contains_rtl_letter(payload) else "ltr"
     align = "right" if direction == "rtl" else "left"
     title = html.escape(text("export.html_title"))
+    face = _face_css(size_px=14)
     return (
         "<!DOCTYPE html>\n<html lang=\"fa\" dir=\""
         + direction
         + "\">\n<head>\n<meta charset=\"utf-8\"/>\n"
         f"<title>{title}</title>\n"
         "<style>\n"
-        "body{font-family:Tahoma,'Segoe UI',sans-serif;margin:24px;"
+        f"body{{{face} margin:24px; line-height:1.5;"
         f"direction:{direction};text-align:{align};}}\n"
         "table{border-collapse:collapse;width:100%;margin-top:12px;}\n"
-        "th,td{border:1px solid #9aa7b5;padding:8px 10px;vertical-align:top;}\n"
+        f"th,td{{border:1px solid #9aa7b5;padding:8px 10px;vertical-align:top;{face}}}\n"
         "th{background:#e8eef6;font-weight:700;}\n"
         "td.num,th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums;}\n"
         "tr:nth-child(even) td{background:#f7f9fc;}\n"
-        "pre{white-space:pre-wrap;font-family:Consolas,'Courier New',monospace;}\n"
+        f"pre{{white-space:pre-wrap;{face}}}\n"
         "</style>\n</head>\n<body>\n"
         f"{body}\n</body>\n</html>\n"
     )
@@ -212,10 +222,14 @@ def _write_pdf(path: Path, payload: str) -> str:
         from qgis.PyQt.QtPrintSupport import QPrinter
     except ImportError:
         return "export.pdf_unavailable"
+    from ..ui.typeface import ensure_vazirmatn, report_font
+
+    ensure_vazirmatn()
     printer = QPrinter(QPrinter.PrinterMode.HighResolution)
     printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
     printer.setOutputFileName(str(path))
     document = QTextDocument()
+    document.setDefaultFont(report_font(11))
     document.setHtml(html_document(payload))
     document.print_(printer)
     return ""
