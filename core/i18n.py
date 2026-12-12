@@ -200,6 +200,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     "button.open": ("باز کردن ابزار", "Open tool"),
     "button.copy": ("کپی", "Copy"),
     "button.clear": ("پاک کردن", "Clear"),
+    "export.copy": ("Copy", "Copy"),
     "export.txt": ("TXT", "TXT"),
     "export.html": ("HTML", "HTML"),
     "export.csv": ("CSV", "CSV"),
@@ -217,6 +218,10 @@ _TEXT: dict[str, tuple[str, str]] = {
     "export.pdf_unavailable": (
         "ساخت PDF در این QGIS در دسترس نیست.",
         "PDF export is not available in this QGIS.",
+    ),
+    "tip.export.copy": (
+        "متن خروجی را در حافظه کپی می‌کند",
+        "Copies the output text to the clipboard",
     ),
     "tip.export.txt": ("خروجی را به‌صورت متن ساده ذخیره می‌کند", "Saves the output as plain text"),
     "tip.export.html": (

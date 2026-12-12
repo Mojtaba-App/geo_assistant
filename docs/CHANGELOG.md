@@ -11,7 +11,7 @@ Full release history. Plugin Manager shows only the short `changelog` in `metada
 - Generate requires a vector layer (active layer on Code; selected layer on Expression/Processing) and shows a clear message when missing.
 - While generate, connection test, or code run is in progress, other tabs and side actions stay locked; only Cancel on the owning operation remains.
 - Light-theme status/progress/hint colors use clearer info panels; run results render tables with RTL headers and LTR values.
-- Export buttons beside Copy: TXT, HTML, CSV, Excel (.xlsx), and PDF.
+- Run-result dialog exports: Copy, TXT, HTML, CSV, Excel (.xlsx), and PDF (not on the main dock).
 
 ## 0.10.3
 

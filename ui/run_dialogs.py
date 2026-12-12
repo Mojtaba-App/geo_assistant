@@ -2,7 +2,6 @@
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import (
-    QApplication,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -23,7 +22,6 @@ from .bidi import (
     set_rtl_label,
     ui_layout_direction,
 )
-from .buttons import style_button
 from .export_bar import ExportBar
 from .typeface import apply_plugin_font, monospace_font
 
@@ -110,17 +108,6 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     layout.addWidget(export)
 
     buttons = QHBoxLayout()
-    copy_button = QPushButton(text("dialog.result.copy"))
-    copy_button.setAutoDefault(False)
-    style_button(copy_button, "copy")
-
-    def copy_output() -> None:
-        QApplication.clipboard().setText(report)
-        color_ok = apply_status_color(note, "ok")
-        set_message_label(note, text("dialog.result.copied"), top=True, color=color_ok)
-
-    copy_button.clicked.connect(copy_output)
-    buttons.addWidget(copy_button)
     buttons.addStretch(1)
     close_button = QPushButton(text("dialog.result.close"))
     close_button.setAutoDefault(True)

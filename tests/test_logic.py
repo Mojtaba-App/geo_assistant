@@ -68,6 +68,7 @@ def test_new_ux_catalog_keys_exist() -> None:
         "status.need_layer",
         "status.need_active_layer",
         "status.busy_locked",
+        "export.copy",
         "export.txt",
         "export.html",
         "export.csv",
@@ -75,6 +76,7 @@ def test_new_ux_catalog_keys_exist() -> None:
         "export.pdf",
         "export.saved",
     ):
+
         assert key in pairs
         assert pairs[key][0].strip()
         assert pairs[key][1].strip()
