@@ -34,6 +34,7 @@ from .core.chat_client import (
 from .core.code_scan import scan_code
 from .core.filter_expr import looks_like_field_calculator
 from .core.followup import followup_note
+from .core.refine import original_request, refine_block_key, refine_user_text
 from .core.frame_fit import fit_frame
 from .core.i18n import key_for, load_language, remember_language, text
 from .core.notices import persian_digits
@@ -59,6 +60,7 @@ from .core.runner import (
     restore_previous_subset,
     run_console_code,
 )
+from .core.action_history import load_history, preview_label, remember_action
 from .core.session_prefs import (
     load_draft,
     load_last_tab,
@@ -82,8 +84,11 @@ from .ui.connection_box import ConnectionBox
 from .ui.help_panel import HelpPanel
 from .ui.language_switch import LanguageSwitch
 from .ui.prompt_edit import PromptEdit
+from .ui.refine_dialog import ask_refine_instruction
 from .ui.run_dialogs import confirm_run, show_run_report
+from .ui.step_bar import StepBar
 from .ui.typeface import apply_plugin_font, heading_font, monospace_font
+from .ui.version_label import VersionLabel
 
 
 def _scroll_area(widget: QWidget) -> QScrollArea:
@@ -121,6 +126,7 @@ def _is_cancel(message: str) -> bool:
         if message in {
             text("chat.canceled", language=language),
             text("status.generate_canceled", language=language),
+            text("status.refine_canceled", language=language),
             text("connection.canceled", language=language),
         }:
             return True
@@ -218,6 +224,10 @@ class AssistantTab(QWidget):
 
         self.generate_button = QPushButton(text("button.generate"))
         self.action_button = QPushButton(text(action_key))
+        self.refine_button = QPushButton(text("button.refine"))
+        self.history_button = QPushButton(text("button.history"))
+        self.history_menu = QMenu(self.history_button)
+        self.history_button.setMenu(self.history_menu)
         self.undo_button: QPushButton | None = None
         if undo_filter:
             self.undo_button = QPushButton(text("button.undo"))
@@ -228,6 +238,8 @@ class AssistantTab(QWidget):
         styled: list[tuple[QPushButton, str]] = [
             (self.generate_button, "generate"),
             (self.action_button, action_role),
+            (self.refine_button, "refine"),
+            (self.history_button, "history"),
         ]
         if self.undo_button is not None:
             styled.append((self.undo_button, "filter"))
@@ -244,10 +256,12 @@ class AssistantTab(QWidget):
         """Keep Run / Filter / Open disabled until there is output to act on."""
         if getattr(self, "_session_locked", False):
             self.action_button.setEnabled(False)
+            self.refine_button.setEnabled(False)
             self.copy_button.setEnabled(False)
             return
         has_output = bool(self.output.toPlainText().strip() or self.algorithm_ids)
         self.action_button.setEnabled(has_output)
+        self.refine_button.setEnabled(bool(self.output.toPlainText().strip()))
         self.copy_button.setEnabled(bool(self.output.toPlainText().strip()))
 
     def set_session_locked(
@@ -269,6 +283,10 @@ class AssistantTab(QWidget):
         self.clear_button.setEnabled(not locked)
         if self.undo_button is not None:
             self.undo_button.setEnabled(not locked)
+        self.history_button.setEnabled(not locked)
+        self.refine_button.setEnabled(
+            (not locked) and bool(self.output.toPlainText().strip())
+        )
         if locked and not owner:
             self.generate_button.setEnabled(False)
             self.connection.set_session_locked(True)
@@ -297,11 +315,15 @@ class AssistantTab(QWidget):
         if not self.connection.is_testing():
             self.generate_button.setText(text("button.generate"))
         self.generate_button.setToolTip(rtl_tooltip(text("tip.generate")))
+        self.refine_button.setText(text("button.refine"))
+        self.refine_button.setToolTip(rtl_tooltip(text("tip.refine")))
         self.action_button.setText(text(self._action_key))
         self.action_button.setToolTip(rtl_tooltip(text(_ACTION_TIPS[self.action_role])))
         if self.undo_button is not None:
             self.undo_button.setText(text("button.undo"))
             self.undo_button.setToolTip(rtl_tooltip(text("tip.undo")))
+        self.history_button.setText(text("button.history"))
+        self.history_button.setToolTip(rtl_tooltip(text("tip.history")))
         self.copy_button.setText(text("button.copy"))
         self.copy_button.setToolTip(rtl_tooltip(text("tip.copy")))
         self.clear_button.setText(text("button.clear"))
@@ -334,6 +356,7 @@ class GeoAssistantDockWidget(QDockWidget):
         self.setObjectName("GeoAssistantDockWidget")
         unlock_secrets_if_needed()
         self._generating = False
+        self._refining = False
         self._running = False
         self._busy_tab: AssistantTab | None = None
         self._progress_key = "progress.generate"
@@ -356,12 +379,30 @@ class GeoAssistantDockWidget(QDockWidget):
 
         self.heading = QLabel()
         self.heading.setObjectName("geoAssistantHeading")
+        self.version_label = VersionLabel(kind="chrome")
         self.languages = LanguageSwitch()
         self.languages.changed.connect(self._change_language)
         heading_row = QHBoxLayout()
+        heading_row.setSpacing(6)
         heading_row.addWidget(self.heading, 1)
-        heading_row.addWidget(self.languages)
+        heading_row.addWidget(
+            self.version_label, 0, Qt.AlignmentFlag.AlignVCenter
+        )
+        heading_row.addWidget(self.languages, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addLayout(heading_row)
+
+        self.step_bar = StepBar()
+        layout.addWidget(self.step_bar)
+        self._step_generated = {
+            PROFILE_CODE: False,
+            PROFILE_EXPRESSION: False,
+            PROFILE_PROCESSING: False,
+        }
+        self._step_done = {
+            PROFILE_CODE: False,
+            PROFILE_EXPRESSION: False,
+            PROFILE_PROCESSING: False,
+        }
 
         self.code_tab = AssistantTab(
             PROFILE_CODE,
@@ -369,6 +410,7 @@ class GeoAssistantDockWidget(QDockWidget):
             "hint.code",
             "button.run",
             "run",
+            with_layer=True,
             examples=(
                 ("sample.area", "sample.area.text"),
                 ("sample.copy", "sample.copy.text"),
@@ -435,6 +477,7 @@ class GeoAssistantDockWidget(QDockWidget):
             tab.connection.appliedAll.connect(self._reload_connections)
             tab.connection.busyChanged.connect(self._on_connection_busy)
             tab.generate_button.clicked.connect(self.generate)
+            tab.refine_button.clicked.connect(self.refine)
             tab.action_button.clicked.connect(self.run_action)
             tab.copy_button.clicked.connect(self.copy_output)
             tab.clear_button.clicked.connect(self.clear_current)
@@ -450,6 +493,9 @@ class GeoAssistantDockWidget(QDockWidget):
                 )
             if tab.undo_button is not None:
                 tab.undo_button.clicked.connect(self.undo_filter)
+            tab.history_menu.aboutToShow.connect(
+                lambda current=tab: self._fill_history_menu(current)
+            )
         self._page = _page_scroll(body)
         self.setWidget(self._page)
         apply_plugin_font(body)
@@ -592,7 +638,9 @@ class GeoAssistantDockWidget(QDockWidget):
         self._page.setLayoutDirection(direction)
         self.status_scroll.setLayoutDirection(direction)
         set_rtl_label(self.heading, text("heading"))
+        self.version_label.retranslate()
         self.languages.retranslate()
+        self._refresh_step_bar()
         self.tabs.setTabText(0, text("tab.code"))
         self.tabs.setTabText(1, text("tab.expression"))
         self.tabs.setTabText(2, text("tab.processing"))
@@ -683,13 +731,9 @@ class GeoAssistantDockWidget(QDockWidget):
             return
         layer = self._layer_for_tab(tab)
         if layer is None:
-            key = (
-                "status.need_active_layer"
-                if tab is self.code_tab
-                else "status.need_layer"
-            )
-            self.show_status(key)
+            self.show_status("status.need_layer")
             return
+        self._activate_layer(layer)
         systems = {
             self.code_tab: code_system,
             self.expression_tab: expression_system,
@@ -713,9 +757,101 @@ class GeoAssistantDockWidget(QDockWidget):
             prompt += "\n\nInstalled algorithms that match the request (id | name):\n"
             prompt += catalog
         self._sent_prompt[profile_id] = user_prompt
+        self._start_model_request(
+            tab,
+            base_url,
+            model,
+            prompt,
+            systems[tab](),
+            "progress.fix" if note else "progress.generate",
+            refining=False,
+        )
+
+    def refine(self) -> None:
+        """Revise the current output. Does not run, filter, or open a tool."""
+        if self._generating:
+            self.show_status("status.busy_locked", "plain")
+            return
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
+        tab = self._current_tab()
+        profile_id = tab.connection.profile_id
+        original = original_request(
+            self._sent_prompt.get(profile_id, ""),
+            tab.prompt.toPlainText(),
+        )
+        output = tab.output.toPlainText()
+        blocked = refine_block_key(original, output, "pending")
+        if blocked:
+            self.show_status(
+                blocked,
+                "plain" if blocked == "status.need_output" else "guide",
+            )
+            return
+        base_url = tab.connection.base_url.text().strip()
+        model = tab.connection.model.currentText().strip()
+        if not base_url or not model:
+            self.show_status("status.need_connection")
+            return
+        layer = self._layer_for_tab(tab)
+        if layer is None:
+            self.show_status("status.need_layer")
+            return
+        instruction = ask_refine_instruction(self)
+        if instruction is None:
+            return
+        blocked = refine_block_key(original, output, instruction)
+        if blocked:
+            self.show_status(blocked, "plain")
+            return
+        self._activate_layer(layer)
+        systems = {
+            self.code_tab: code_system,
+            self.expression_tab: expression_system,
+            self.processing_tab: processing_system,
+        }
+        catalog = ""
+        if tab is self.processing_tab:
+            catalog = algorithm_catalog(f"{original}\n{instruction}")
+            if not catalog:
+                self.show_status("status.no_processing")
+                return
+        prompt = refine_user_text(
+            original=original,
+            output=output,
+            instruction=instruction,
+            failure=self._failure.get(profile_id, ""),
+            context=map_context(layer, include_active=False),
+            catalog=catalog,
+        )
+        self._sent_prompt[profile_id] = original
+        self._start_model_request(
+            tab,
+            base_url,
+            model,
+            prompt,
+            systems[tab](),
+            "progress.refine",
+            refining=True,
+        )
+
+    def _start_model_request(
+        self,
+        tab: AssistantTab,
+        base_url: str,
+        model: str,
+        prompt: str,
+        system_text: str,
+        progress_key: str,
+        *,
+        refining: bool,
+    ) -> None:
+        """Lock the dock and send one chat completion."""
         self._generating = True
+        self._refining = refining
         self._busy_tab = tab
-        self._progress_key = "progress.fix" if note else "progress.generate"
+        self._progress_key = progress_key
         self._set_generate_busy(True)
         self._status_mode = "progress"
         self._status_plain = self._busy_text()
@@ -726,7 +862,7 @@ class GeoAssistantDockWidget(QDockWidget):
             tab.connection.api_key.text().strip(),
             model,
             prompt,
-            systems[tab](),
+            system_text,
         )
 
     def run_action(self) -> None:
@@ -740,6 +876,11 @@ class GeoAssistantDockWidget(QDockWidget):
             return
         payload = tab.output.toPlainText().strip()
         if tab is self.code_tab:
+            layer = self._layer_for_tab(tab)
+            if layer is None:
+                self.show_status("status.need_layer")
+                return
+            self._activate_layer(layer)
             self._run_code(payload)
             return
         if tab is self.processing_tab:
@@ -749,6 +890,8 @@ class GeoAssistantDockWidget(QDockWidget):
         ok, message = apply_subset(layer, payload)
         if ok:
             self._clear_failure(tab)
+            self._remember_tab_action(tab, "filter")
+            self._set_step_progress(tab, generated=True, completed=True)
         else:
             self._remember_failure(tab, message)
         self._show_known(message, "ok" if ok else "alert")
@@ -778,6 +921,80 @@ class GeoAssistantDockWidget(QDockWidget):
             return layer if isinstance(layer, QgsVectorLayer) else None
         return active_vector_layer()
 
+    def _activate_layer(self, layer: QgsVectorLayer) -> None:
+        """Make the tab's chosen layer the QGIS active layer before code uses it."""
+        from qgis.utils import iface
+
+        if iface is not None:
+            iface.setActiveLayer(layer)
+
+    def _set_step_progress(
+        self, tab: AssistantTab, *, generated: bool, completed: bool
+    ) -> None:
+        self._step_generated[tab.profile_id] = generated
+        self._step_done[tab.profile_id] = completed
+        self._refresh_step_bar()
+
+    def _refresh_step_bar(self) -> None:
+        widget = self.tabs.currentWidget()
+        if not isinstance(widget, AssistantTab):
+            self.step_bar.setVisible(False)
+            return
+        tab = widget
+        self.step_bar.setVisible(True)
+        action_keys = {
+            self.code_tab: "button.run",
+            self.expression_tab: "button.filter",
+            self.processing_tab: "button.open",
+        }
+        self.step_bar.set_step2_key(action_keys.get(tab, "button.run"))
+        self.step_bar.retranslate()
+        self.step_bar.set_progress(
+            generated=self._step_generated.get(tab.profile_id, False),
+            completed=self._step_done.get(tab.profile_id, False),
+        )
+
+    def _remember_tab_action(self, tab: AssistantTab, kind: str) -> None:
+        remember_action(
+            tab.profile_id,
+            tab.prompt.toPlainText(),
+            tab.output.toPlainText(),
+            kind,
+        )
+
+    def _fill_history_menu(self, tab: AssistantTab) -> None:
+        menu = tab.history_menu
+        menu.clear()
+        menu.setLayoutDirection(ui_layout_direction())
+        records = load_history(tab.profile_id)
+        if not records:
+            empty = menu.addAction(text("history.empty"))
+            empty.setEnabled(False)
+            return
+        for record in records:
+            action = menu.addAction(preview_label(record))
+            action.triggered.connect(
+                lambda _checked=False, current=tab, item=record: self._restore_history(
+                    current, item
+                )
+            )
+
+    def _restore_history(self, tab: AssistantTab, record) -> None:
+        if self._session_busy():
+            self.show_status("status.busy_locked", "plain")
+            return
+        tab.prompt.setPlainText(record.prompt)
+        tab.output.setPlainText(record.output)
+        self._sent_prompt[tab.connection.profile_id] = record.prompt
+        tab.sync_action_enabled()
+        self._persist_draft(tab)
+        self._set_step_progress(
+            tab,
+            generated=bool(record.output.strip()),
+            completed=False,
+        )
+        self.show_status("history.restored", "ok")
+
     def _persist_draft(self, tab: AssistantTab) -> None:
         save_draft(tab.profile_id, tab.prompt.toPlainText())
 
@@ -802,6 +1019,7 @@ class GeoAssistantDockWidget(QDockWidget):
         ids = (PROFILE_CODE, PROFILE_EXPRESSION, PROFILE_PROCESSING, "help")
         if 0 <= index < len(ids):
             save_last_tab(ids[index])
+        self._refresh_step_bar()
         if index < 3:
             self._offer_first_run_guide()
 
@@ -850,8 +1068,10 @@ class GeoAssistantDockWidget(QDockWidget):
         tab.prompt.clear()
         tab.output.clear()
         tab.algorithm_ids = []
+        self._sent_prompt.pop(tab.connection.profile_id, None)
         tab.sync_action_enabled()
         self._persist_draft(tab)
+        self._set_step_progress(tab, generated=False, completed=False)
         self.show_status("status.cleared", "plain")
 
     def abort_work(self) -> None:
@@ -922,7 +1142,9 @@ class GeoAssistantDockWidget(QDockWidget):
 
     def _on_chat_finished(self, ok: bool, message: str, content: str) -> None:
         tab = self._busy_tab
+        kind = "refine" if self._refining else "generate"
         self._generating = False
+        self._refining = False
         self._set_generate_busy(False)
         if not ok or tab is None:
             if tab is not None and not _is_cancel(message):
@@ -939,6 +1161,8 @@ class GeoAssistantDockWidget(QDockWidget):
             code, explanation = split_fenced(content)
             tab.output.setPlainText(code)
             tab.sync_action_enabled()
+            self._remember_tab_action(tab, kind)
+            self._set_step_progress(tab, generated=True, completed=False)
             if truncated:
                 self.show_status("chat.truncated", "guide")
             elif explanation:
@@ -949,12 +1173,16 @@ class GeoAssistantDockWidget(QDockWidget):
         if tab is self.processing_tab:
             self._show_processing_plan(tab, content)
             tab.sync_action_enabled()
+            self._remember_tab_action(tab, kind)
+            self._set_step_progress(tab, generated=True, completed=False)
             if truncated:
                 self.show_status("chat.truncated", "guide")
             return
         expression, explanation = expression_from_reply(content)
         tab.output.setPlainText(expression)
         tab.sync_action_enabled()
+        self._remember_tab_action(tab, kind)
+        self._set_step_progress(tab, generated=True, completed=False)
         if truncated:
             self.show_status("chat.truncated", "guide")
         elif looks_like_field_calculator(expression):
@@ -991,6 +1219,8 @@ class GeoAssistantDockWidget(QDockWidget):
             self._set_run_busy(False)
         if ok:
             self._clear_failure(self.code_tab)
+            self._remember_tab_action(self.code_tab, "run")
+            self._set_step_progress(self.code_tab, generated=True, completed=True)
         else:
             self._remember_failure(self.code_tab, report)
         summary_key = "dialog.result.ok" if ok else "dialog.result.failed"
@@ -1005,10 +1235,15 @@ class GeoAssistantDockWidget(QDockWidget):
         show_run_report(self, ok, report)
 
     def _cancel_generate(self) -> None:
+        refining = self._refining
         self._chat.abort()
         self._generating = False
+        self._refining = False
         self._set_generate_busy(False)
-        self.show_status("status.generate_canceled", "plain")
+        self.show_status(
+            "status.refine_canceled" if refining else "status.generate_canceled",
+            "plain",
+        )
 
     def _on_chat_progress(self, ratio: float, key: str) -> None:
         self.progress.set_ratio(ratio)
@@ -1072,6 +1307,9 @@ class GeoAssistantDockWidget(QDockWidget):
             self.show_status("status.open_canceled", "plain")
             return
         ok, message = open_algorithm_dialog(chosen)
+        if ok:
+            self._remember_tab_action(tab, "open")
+            self._set_step_progress(tab, generated=True, completed=True)
         self._show_known(message, "guide" if ok else "alert")
 
     def _choose_algorithm(self, algorithm_ids: list[str]) -> str:

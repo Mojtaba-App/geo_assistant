@@ -13,6 +13,11 @@ _TEXT: dict[str, tuple[str, str]] = {
     "heading": ("دستیار هوشمند مکانی", "Geo Assistant"),
     "language.fa": ("فارسی", "Persian"),
     "language.en": ("انگلیسی", "English"),
+    "version.label": ("نسخه {version}", "Version {version}"),
+    "version.tip": (
+        "نسخهٔ افزونه از metadata.txt؛ برای پشتیبانی همین شماره را بگویید",
+        "Plugin version from metadata.txt; quote this number when asking for support",
+    ),
     "tab.code": ("کد", "Code"),
     "tab.expression": ("عبارت", "Expression"),
     "tab.processing": ("پردازش", "Processing"),
@@ -30,8 +35,8 @@ _TEXT: dict[str, tuple[str, str]] = {
     ),
     "tab.help": ("راهنما", "Help"),
     "tab.help.tip": (
-        "مراحل کار از اتصال و لایه تا تولید، فیلتر، اجرا و خروجی پرونده",
-        "Short clear steps from connection and layer through generate, filter, run, and file export",
+        "مراحل کار از اتصال و لایه تا تولید، فیلتر، اجرا، نمودار و خروجی پرونده",
+        "Short clear steps from connection and layer through generate, filter, run, charts, and file export",
     ),
     "help.intro": (
         "راهنمای سریع استفاده",
@@ -53,17 +58,19 @@ _TEXT: dict[str, tuple[str, str]] = {
         "در تب موردنظر، نشانی پایه را تا /v1 وارد کنید.\n"
         "• نمونه ابری: https://api.openai.com/v1\n"
         "• برای سرور محلی دکمهٔ Ollama یا LM Studio را بزنید، یا خودتان http://127.0.0.1:…/v1 بنویسید.\n"
-        "برای localhost کلید API می‌تواند خالی بماند. برای سرویس غیرمحلی فقط https پذیرفته می‌شود.\n"
+        "برای localhost کلید API می‌تواند خالی بماند. برای سرویس غیرمحلی فقط https پذیرفته می‌شود و کلید لازم است.\n"
         "نام مدل را بنویسید یا بعد از تست از فهرست انتخاب کنید.\n"
         "ذخیره را بزنید تا نشانی و مدل در تنظیمات QGIS بماند. کلید در صورت امکان در مدیر احراز هویت ذخیره می‌شود.\n"
-        "اگر همان اتصال برای هر سه تب کافی است، «اعمال روی همهٔ تب‌ها» را بزنید.",
+        "اگر نشانی پایه یا نام مدل خالی باشد، یا برای سرویس غیرمحلی کلید نباشد، ذخیره و «اعمال روی همهٔ تب‌ها» انجام نمی‌شود و پیام همان مورد را می‌گوید.\n"
+        "اگر همان اتصال برای هر سه تب کافی است و فرم کامل است، «اعمال روی همهٔ تب‌ها» را بزنید.",
         "In the tab you need, enter the base URL ending at /v1.\n"
         "• Cloud example: https://api.openai.com/v1\n"
         "• For a local server press Ollama or LM Studio, or type http://127.0.0.1:…/v1 yourself.\n"
-        "On localhost the API key may stay empty. Non-local addresses must use https.\n"
+        "On localhost the API key may stay empty. Non-local addresses must use https and need a key.\n"
         "Type a model name, or pick one from the list after a successful test.\n"
         "Press Save so the URL and model stay in QGIS settings. The key is stored in the auth manager when possible.\n"
-        "If one connection is enough for all three tabs, press Apply to all tabs.",
+        "If the base URL or model name is empty, or a non-local service has no key, Save and Apply to all tabs do not store anything and a message names the missing field.\n"
+        "If one connection is enough for all three tabs and the form is complete, press Apply to all tabs.",
     ),
     "help.test.title": ("۳) تست اتصال", "3) Test the connection"),
     "help.test.body": (
@@ -80,33 +87,47 @@ _TEXT: dict[str, tuple[str, str]] = {
     "help.ask.body": (
         "درخواست را به زبان خودتان در کادر بنویسید.\n"
         "دکمه‌های نمونه متن آماده می‌گذارند؛ اگر کادر پر باشد جایگزین می‌شود.\n"
-        "قبل از تولید، لایه لازم است: در تب کد لایهٔ فعال QGIS، در تب عبارت و پردازش لایهٔ فهرست همان تب.",
+        "قبل از تولید، لایه لازم است: در هر سه تب لایه را از فهرست همان تب انتخاب کنید.\n"
+        "دکمهٔ تاریخچه کنار اجرا / اعمال فیلتر / باز کردن ابزار، تا ۱۲ اقدام قبلی همان تب را نشان می‌دهد.\n"
+        "با انتخاب یک مورد، درخواست و خروجی همان اقدام برمی‌گردد؛ تولید، اجرا، فیلتر یا باز کردن ابزار خودکار انجام نمی‌شود. کلید API در تاریخچه نیست.",
         "Write your request in the prompt box in your own words.\n"
         "Sample buttons insert a ready request; if the box already has text, they replace it.\n"
-        "Before Generate, a layer is required: Code uses the active QGIS layer; Expression and Processing use the layer chosen in that tab.",
+        "Before Generate, a layer is required: choose it from that tab’s layer list on Code, Expression, and Processing.\n"
+        "History, beside Run / Apply filter / Open tool, lists up to 12 earlier actions from that tab.\n"
+        "Choosing an item restores that prompt and output; it does not generate, run, filter, or open a tool. The API key is not stored in history.",
     ),
     "help.generate.title": ("۵) تولید", "5) Generate"),
     "help.generate.body": (
         "تولید را بزنید یا Ctrl+Enter.\n"
+        "نوار بالا دو مرحله را نشان می‌دهد: ۱ تولید، ۲ اجرا / اعمال فیلتر / باز کردن ابزار. بعد از تولید عدد ۱ سبز می‌شود؛ بعد از مرحلهٔ دوم عدد ۲ هم سبز می‌شود.\n"
+        "اگر خروجی نیاز به تغییر دارد، اصلاح را بزنید و بگویید چه عوض شود. مدل درخواست اصلی و خروجی فعلی را می‌بیند. اصلاح خودش اجرا، فیلتر یا باز کردن ابزار را انجام نمی‌دهد.\n"
+        "اگر کادر اصلاح خالی باشد، پنجره بسته نمی‌شود و پیام می‌گوید توضیح را بنویسید.\n"
         "بدون لایهٔ برداری درخواست به مدل فرستاده نمی‌شود و پیام روشن نشان داده می‌شود.\n"
         "پاسخ در کادر خروجی همان تب می‌آید. تولید دکمهٔ اصلی است؛ اجرا / اعمال فیلتر / باز کردن ابزار تا داشتن خروجی غیرفعال‌اند.\n"
-        "تا وقتی تولید، تست اتصال یا اجرا در جریان است، تب‌ها و دکمه‌های دیگر قفل‌اند؛ فقط لغو همان کار فعال می‌ماند.\n"
+        "تا وقتی تولید، اصلاح، تست اتصال یا اجرا در جریان است، تب‌ها و دکمه‌های دیگر قفل‌اند؛ فقط لغو همان کار فعال می‌ماند.\n"
         "برای نشانی ابری، تولید ممکن است هزینه یا سهمیه داشته باشد و پاسخ سقف توکن دارد.",
         "Press Generate or Ctrl+Enter.\n"
+        "The top bar shows two steps: 1 Generate, 2 Run / Apply filter / Open tool. After Generate, 1 turns green; after the second step, 2 turns green too.\n"
+        "If the output needs a change, press Refine and say what to change. The model sees the original request and the current output. Refine does not run, filter, or open a tool.\n"
+        "If the Refine box is empty, the window stays open and a message asks for the instruction.\n"
         "Without a vector layer the request is not sent, and a clear message appears.\n"
         "The reply appears in that tab’s output. Generate is the primary action; Run / Apply filter / Open tool stay disabled until there is output.\n"
-        "While generate, connection test, or run is in progress, other tabs and buttons stay locked; only that operation’s Cancel stays available.\n"
+        "While generate, refine, connection test, or run is in progress, other tabs and buttons stay locked; only that operation’s Cancel stays available.\n"
         "Cloud URLs may use quota or billing, and replies are capped by a token limit.",
     ),
     "help.output.title": ("۶) خروجی، کپی و پاک کردن", "6) Output, copy, and clear"),
     "help.output.body": (
-        "خروجی را بخوانید و در صورت نیاز اصلاح کنید.\n"
+        "خروجی را بخوانید. اگر باید عوض شود، اصلاح را بزنید یا متن را دستی ویرایش کنید.\n"
         "در پنل اصلی، کپی متن را در حافظه می‌گذارد و پاک کردن درخواست و خروجی همان تب را خالی می‌کند.\n"
         "ذخیرهٔ پرونده (Copy / TXT / HTML / CSV / Excel / PDF) فقط در پنجرهٔ نتیجهٔ اجرای تب کد است، نه در پنل اصلی.\n"
+        "اگر خروجی جدول عددی باشد، آیکون نمودار میله‌ای فقط در همان پنجره ظاهر می‌شود. آیکون نمودار دایره‌ای فقط وقتی دست‌کم دو مقدار باشد و همه مثبت باشند دیده می‌شود.\n"
+        "اگر واحد تشخیص داده شود (مثل ha، m²، n یا %)، کنار عدد می‌آید و معنی اختصار زیر نمودار نوشته می‌شود. ذخیرهٔ PNG همان نمودار با واحد و راهنما است.\n"
         "پیام وضعیت پایین پنل را می‌توانید انتخاب و کپی کنید (راست‌کلیک یا Ctrl+C).",
-        "Review the output and edit it if needed.\n"
+        "Review the output. If it should change, press Refine or edit the text yourself.\n"
         "On the main dock, Copy puts text on the clipboard and Clear empties that tab’s prompt and output.\n"
         "File export (Copy / TXT / HTML / CSV / Excel / PDF) is only in the Code tab’s run-result window, not on the main dock.\n"
+        "When the output is a numeric table, a bar-chart icon appears in that same window only. The pie-chart icon appears only when there are at least two values and all of them are positive.\n"
+        "When a unit is detected (such as ha, m², n, or %), it is shown beside each number and the abbreviation meaning is written under the chart. Save PNG keeps the same chart, unit, and key.\n"
         "You can select and copy the status line at the bottom (right-click or Ctrl+C).",
     ),
     "help.code.title": ("۷) تب کد → اجرا", "7) Code tab → Run"),
@@ -115,12 +136,12 @@ _TEXT: dict[str, tuple[str, str]] = {
         "• روی کپی داده کار کنید؛ اسکن امنیتی جعبهٔ شنی نیست.\n"
         "• بعد از شروع اجرا، Cancel/Esc آن را قطع نمی‌کند.\n"
         "نتیجه در پنجرهٔ بزرگ با فونت محلی Vazirmatn باز می‌شود. جدول‌ها با عنوان فارسی راست‌چین و مقادیر لاتین/عددی چپ‌چین دیده می‌شوند.\n"
-        "در همان پنجره می‌توانید Copy، TXT، HTML، CSV، Excel یا PDF بگیرید.",
+        "در همان پنجره می‌توانید Copy، TXT، HTML، CSV، Excel یا PDF بگیرید؛ برای جدول عددی، آیکون نمودار میله‌ای/دایره‌ای، واحد کنار عدد، راهنمای اختصار و ذخیره PNG هم هست.",
         "Run executes the output code on QGIS’s main thread after a risk summary and your confirmation.\n"
         "• Work on a copy of your data; the scan is not a sandbox.\n"
         "• After a run starts, Cancel/Esc cannot stop it.\n"
         "The result opens in a larger window using the local Vazirmatn font. Tables show Persian headers right-aligned and Latin/numeric values left-aligned.\n"
-        "In that window you can use Copy, TXT, HTML, CSV, Excel, or PDF.",
+        "In that window you can use Copy, TXT, HTML, CSV, Excel, or PDF; for numeric tables, bar/pie chart icons, units beside values, the abbreviation key, and PNG save are available too.",
     ),
     "help.expression.title": ("۸) تب عبارت → فیلتر", "8) Expression tab → Filter"),
     "help.expression.body": (
@@ -134,11 +155,11 @@ _TEXT: dict[str, tuple[str, str]] = {
     "help.processing.title": ("۹) تب پردازش → باز کردن ابزار", "9) Processing tab → Open tool"),
     "help.processing.body": (
         "مدل فقط از ابزارهای نصب‌شدهٔ جعبه‌ابزار پیشنهاد می‌دهد؛ شناسهٔ تازه نمی‌سازد.\n"
-        "فهرست ابزارها بین درخواست‌های همان نشست کش می‌شود تا تولید سریع‌تر بماند.\n"
+        "فهرست ابزارها بین درخواست‌های همان نشست کش می‌شود تا تولید و اصلاح سریع‌تر بماند.\n"
         "باز کردن ابزار، پنجرهٔ رسمی Processing را باز می‌کند و الگوریتم را از داخل افزونه اجرا نمی‌کند.\n"
         "پارامترها را خودتان در همان پنجره پر کنید و اجرا کنید.",
         "The model only suggests installed toolbox tools; it does not invent new ids.\n"
-        "The toolbox listing is cached between Generate calls in the same session for speed.\n"
+        "The toolbox listing is cached between model requests in the same session for speed.\n"
         "Open tool opens the official Processing dialog and does not run the algorithm inside the plugin.\n"
         "Fill parameters in that dialog and run them yourself.",
     ),
@@ -179,8 +200,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "A local server may use an empty key. Every other address must be https.",
     ),
     "hint.cloud": (
-        "این نشانی ابری است. تولید از سهمیه یا هزینهٔ همان سرویس کم می‌کند؛ پاسخ با سقف توکن محدود می‌شود.",
-        "This is a cloud address. Generation uses that service's quota or billing; replies are capped by a token limit.",
+        "این نشانی ابری است. تولید یا اصلاح از سهمیه یا هزینهٔ همان سرویس کم می‌کند؛ پاسخ با سقف توکن محدود می‌شود.",
+        "This is a cloud address. Generate or Refine uses that service's quota or billing; replies are capped by a token limit.",
     ),
     "chat.truncated": (
         "پاسخ مدل خیلی بلند بود و کوتاه شد.",
@@ -199,10 +220,16 @@ _TEXT: dict[str, tuple[str, str]] = {
         "Describe the analysis… for example: points inside an area and distance to the nearest road",
     ),
     "button.generate": ("تولید", "Generate"),
+    "button.refine": ("اصلاح", "Refine"),
+    "step.tip": (
+        "مرحله ۱ {first}، مرحله ۲ {second}",
+        "Step 1 {first}, step 2 {second}",
+    ),
     "button.cancel": ("لغو", "Cancel"),
     "button.run": ("اجرا", "Run"),
     "button.filter": ("اعمال فیلتر", "Apply filter"),
     "button.undo": ("برگشت فیلتر", "Undo filter"),
+    "button.history": ("تاریخچه", "History"),
     "button.open": ("باز کردن ابزار", "Open tool"),
     "button.copy": ("کپی", "Copy"),
     "button.clear": ("پاک کردن", "Clear"),
@@ -243,6 +270,56 @@ _TEXT: dict[str, tuple[str, str]] = {
         "خروجی را با پشتیبانی فارسی به‌صورت PDF ذخیره می‌کند",
         "Saves the output as a PDF with Persian support",
     ),
+    "chart.bar": ("نمودار میله‌ای", "Bar chart"),
+    "chart.pie": ("نمودار دایره‌ای", "Pie chart"),
+    "chart.bar_title": ("نمودار میله‌ای", "Bar chart"),
+    "chart.pie_title": ("نمودار دایره‌ای", "Pie chart"),
+    "chart.dialog_title": ("نمودار خروجی", "Output chart"),
+    "chart.save_png": ("ذخیره PNG", "Save PNG"),
+    "chart.save_dialog_title": ("ذخیرهٔ نمودار", "Save chart"),
+    "chart.saved": ("نمودار به‌صورت PNG ذخیره شد.", "Chart saved as PNG."),
+    "chart.unavailable": (
+        "برای این خروجی دادهٔ عددی مناسب نمودار نیست.",
+        "This output has no numeric data suitable for a chart.",
+    ),
+    "chart.pie_requires_positive": (
+        "نمودار دایره‌ای فقط برای مقادیر مثبت است.",
+        "Pie charts need positive values only.",
+    ),
+    "chart.truncated": (
+        "فقط بزرگ‌ترین مقادیر نمایش داده شده‌اند.",
+        "Only the largest values are shown.",
+    ),
+    "tip.chart.bar": (
+        "نمودار میله‌ای از جدول عددی خروجی (با واحد، در صورت تشخیص)",
+        "Bar chart from numeric tabular output (with unit when detected)",
+    ),
+    "tip.chart.pie": (
+        "نمودار دایره‌ای از مقادیر مثبت (با واحد، در صورت تشخیص)",
+        "Pie chart from positive values (with unit when detected)",
+    ),
+    "tip.chart.save_png": (
+        "تصویر نمودار را به‌صورت PNG ذخیره می‌کند",
+        "Saves the chart image as PNG",
+    ),
+    "chart.unit.ha": ("ha", "ha"),
+    "chart.unit.m2": ("m²", "m²"),
+    "chart.unit.km2": ("km²", "km²"),
+    "chart.unit.m": ("m", "m"),
+    "chart.unit.km": ("km", "km"),
+    "chart.unit.pct": ("%", "%"),
+    "chart.unit.count": ("n", "n"),
+    "chart.unit.legend.ha": ("ha = هکتار", "ha = hectare"),
+    "chart.unit.legend.count": ("n = تعداد", "n = count"),
+    "chart.unit.legend.m2": ("m² = مترمربع", "m² = sq m"),
+    "chart.unit.legend.km2": ("km² = کیلومتر²", "km² = sq km"),
+    "chart.unit.legend.m": ("m = متر", "m = metre"),
+    "chart.unit.legend.km": ("km = کیلومتر", "km = kilometre"),
+    "chart.unit.legend.pct": ("% = درصد", "% = percent"),
+    "chart.unit.legend": (
+        "ha = هکتار · n = تعداد · m² = مترمربع · km² = کیلومتر² · % = درصد",
+        "ha = hectare · n = count · m² = sq m · km² = sq km · % = percent",
+    ),
     "button.save": ("ذخیره", "Save"),
     "button.apply_all": ("اعمال روی همهٔ تب‌ها", "Apply to all tabs"),
     "button.test": ("تست اتصال", "Test connection"),
@@ -252,6 +329,23 @@ _TEXT: dict[str, tuple[str, str]] = {
     "tip.generate": (
         "درخواست را با مدل همین تب می‌فرستد. میانبر Ctrl+Enter",
         "Sends the request to this tab's model. Shortcut: Ctrl+Enter",
+    ),
+    "tip.refine": (
+        "خروجی فعلی را با یک توضیح کوتاه بهتر می‌کند. خودش اجرا، فیلتر یا باز کردن ابزار را انجام نمی‌دهد.",
+        "Revises the current output with a short instruction. It does not run, filter, or open a tool.",
+    ),
+    "dialog.refine.title": ("اصلاح خروجی", "Refine output"),
+    "dialog.refine.body": (
+        "بنویسید چه چیزی در خروجی فعلی باید عوض شود. درخواست اصلی و خروجی فعلی برای مدل فرستاده می‌شود.",
+        "Write what should change in the current output. The original request and current output are sent to the model.",
+    ),
+    "dialog.refine.hint": (
+        "مثلاً: خطا را درست کن و از لایهٔ فعال استفاده کن",
+        "For example: fix the error and use the active layer",
+    ),
+    "dialog.refine.need_text": (
+        "توضیح اصلاح را بنویسید. تا وقتی متن خالی است پنجره باز می‌ماند.",
+        "Write a revision instruction. The window stays open while the text is empty.",
     ),
     "tip.run": (
         "کد خروجی را پس از تأیید شما اجرا می‌کند. این بررسی جعبهٔ امن نیست.",
@@ -264,6 +358,15 @@ _TEXT: dict[str, tuple[str, str]] = {
     "tip.open": (
         "پنجرهٔ رسمی همان ابزار را باز می‌کند. الگوریتم اینجا اجرا نمی‌شود.",
         "Opens the official tool dialog. The algorithm is not run here.",
+    ),
+    "tip.history": (
+        "اقدامات قبلی همین تب را نشان می‌دهد تا دوباره به کادر درخواست و خروجی برگردند",
+        "Shows earlier actions from this tab so you can restore the prompt and output",
+    ),
+    "history.empty": ("هنوز اقدامی در تاریخچه نیست.", "No actions in history yet."),
+    "history.restored": (
+        "اقدام قبلی به درخواست و خروجی برگشت.",
+        "The earlier action was restored to the prompt and output.",
     ),
     "tip.undo": (
         "آخرین فیلتری که همین افزونه روی این لایه گذاشت برمی‌گردد",
@@ -353,12 +456,12 @@ _TEXT: dict[str, tuple[str, str]] = {
         "Enter this tab's URL and model, then press Test or Save.",
     ),
     "status.need_layer": (
-        "برای تولید، یک لایهٔ برداری در فهرست همین تب انتخاب کنید. بدون لایه درخواست به مدل فرستاده نمی‌شود.",
-        "To generate, choose a vector layer in this tab’s list. Without a layer, the request is not sent.",
+        "برای تولید یا اصلاح، یک لایهٔ برداری در فهرست همین تب انتخاب کنید. بدون لایه درخواست به مدل فرستاده نمی‌شود.",
+        "To generate or refine, choose a vector layer in this tab’s list. Without a layer, the request is not sent.",
     ),
     "status.need_active_layer": (
-        "برای تولید، یک لایهٔ برداری را در QGIS فعال کنید. بدون لایه درخواست به مدل فرستاده نمی‌شود.",
-        "To generate, activate a vector layer in QGIS. Without a layer, the request is not sent.",
+        "برای تولید یا اصلاح، یک لایهٔ برداری در فهرست تب کد انتخاب کنید. بدون لایه درخواست به مدل فرستاده نمی‌شود.",
+        "To generate or refine, choose a vector layer in the Code tab list. Without a layer, the request is not sent.",
     ),
     "status.busy_locked": (
         "یک عملیات در حال انجام است. تا پایان یا لغو، تب‌ها و دکمه‌های دیگر قفل‌اند.",
@@ -384,8 +487,17 @@ _TEXT: dict[str, tuple[str, str]] = {
         "اول خروجی بسازید؛ بعد این دکمه فعال می‌شود.",
         "Create output first; then this button becomes available.",
     ),
+    "status.need_refine": (
+        "توضیح اصلاح را بنویسید.",
+        "Write a revision instruction.",
+    ),
+    "status.need_refine_prompt": (
+        "درخواست اصلی همین خروجی را در کادر بنویسید، بعد اصلاح را بزنید.",
+        "Write the original request for this output, then press Refine.",
+    ),
     "status.run_canceled": ("اجرا انجام نشد.", "The run did not start."),
     "status.generate_canceled": ("تولید لغو شد.", "Generation canceled."),
+    "status.refine_canceled": ("اصلاح لغو شد.", "Refine canceled."),
     "status.code_ready": (
         "کد آماده است. یک‌بار بخوانید و بعد اجرا را بزنید.",
         "The code is ready. Read it once, then click Run.",
@@ -550,6 +662,30 @@ _TEXT: dict[str, tuple[str, str]] = {
         "همین اتصال روی هر سه تب ذخیره شد. حالا درخواست بنویسید و تولید را بزنید.",
         "This connection was saved on all three tabs. Write a request and press Generate.",
     ),
+    "connection.need_all": (
+        "نشانی پایه، کلید API و نام مدل را وارد کنید، بعد ذخیره را بزنید.",
+        "Enter the base URL, API key, and model name, then press Save.",
+    ),
+    "connection.need_all_apply": (
+        "برای اعمال روی همهٔ تب‌ها، نشانی پایه، کلید API و نام مدل را وارد کنید.",
+        "To apply to all tabs, enter the base URL, API key, and model name.",
+    ),
+    "connection.need_url_model": (
+        "نشانی پایه و نام مدل را وارد کنید.",
+        "Enter the base URL and model name.",
+    ),
+    "connection.need_url_key": (
+        "نشانی پایه و کلید API را وارد کنید.",
+        "Enter the base URL and API key.",
+    ),
+    "connection.need_model_key": (
+        "نام مدل و کلید API را وارد کنید.",
+        "Enter the model name and API key.",
+    ),
+    "connection.need_key": (
+        "کلید API را وارد کنید. برای localhost می‌تواند خالی بماند.",
+        "Enter the API key. On localhost it may stay empty.",
+    ),
     "connection.canceled": ("آزمایش اتصال لغو شد.", "Connection test canceled."),
     "connection.preset": (
         "نشانی محلی در فرم گذاشته شد. کلید ذخیره‌شده تا دکمهٔ ذخیره عوض نمی‌شود.",
@@ -681,7 +817,7 @@ _TEXT: dict[str, tuple[str, str]] = {
         "پاسخی از سرور نرسید. نشانی و اتصال شبکه را بررسی کنید.",
         "No reply arrived. Check the URL and the network connection.",
     ),
-    "chat.canceled": ("تولید لغو شد.", "Generation canceled."),
+    "chat.canceled": ("درخواست لغو شد.", "The request was canceled."),
     "chat.auth": (
         "دسترسی رد شد. کلید API همین تب را بررسی کنید.",
         "Access was denied. Check this tab's API key.",
@@ -716,8 +852,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "The connection through the QGIS proxy failed.",
     ),
     "chat.generic": (
-        "تولید انجام نشد. نشانی، مدل و کلید را بررسی کنید.",
-        "Generation failed. Check the URL, model, and key.",
+        "درخواست به مدل انجام نشد. نشانی، مدل و کلید را بررسی کنید.",
+        "The model request failed. Check the URL, model, and key.",
     ),
     "chat.no_model": ("نام مدل این تب را وارد کنید.", "Enter this tab's model name."),
     "chat.no_prompt": ("متن درخواست را بنویسید.", "Write a request first."),
@@ -730,12 +866,13 @@ _TEXT: dict[str, tuple[str, str]] = {
         "The connection timed out (no reply in {seconds} seconds). If this internal service opens without a VPN, disconnect QGIS from the VPN. If the VPN is the only route, keep it on and check the URL.",
     ),
     "timeout.generation": (
-        "زمان تولید تمام شد ({seconds} ثانیه پاسخ کامل نرسید). مدل داخلی گاهی کند است. اگر سرویس داخل شبکهٔ خودتان است و بدون VPN باز می‌شود، QGIS را از VPN خارج کنید و دوباره تولید کنید. اگر دسترسی فقط با VPN ممکن است، VPN باید روشن بماند.",
-        "Generation timed out (no complete reply in {seconds} seconds). A local model can be slow. If the service is on your own network and opens without a VPN, disconnect QGIS from the VPN and generate again. If the VPN is the only route, keep it on.",
+        "زمان پاسخ مدل تمام شد ({seconds} ثانیه پاسخ کامل نرسید). مدل داخلی گاهی کند است. اگر سرویس داخل شبکهٔ خودتان است و بدون VPN باز می‌شود، QGIS را از VPN خارج کنید و دوباره تلاش کنید. اگر دسترسی فقط با VPN ممکن است، VPN باید روشن بماند.",
+        "The model timed out (no complete reply in {seconds} seconds). A local model can be slow. If the service is on your own network and opens without a VPN, disconnect QGIS from the VPN and try again. If the VPN is the only route, keep it on.",
     ),
     "progress.connect": ("در حال اتصال…", "Connecting…"),
     "progress.generate": ("در حال تولید…", "Generating…"),
     "progress.fix": ("در حال اصلاح با خطای قبلی…", "Revising the previous error…"),
+    "progress.refine": ("در حال اصلاح خروجی…", "Refining the output…"),
     "progress.send": ("در حال فرستادن درخواست…", "Sending the request…"),
     "progress.wait": ("منتظر پاسخ مدل…", "Waiting for the model…"),
     "progress.receive": ("در حال دریافت پاسخ…", "Receiving the reply…"),
@@ -749,10 +886,10 @@ _TEXT: dict[str, tuple[str, str]] = {
         "A run is in progress; Cancel cannot stop it until it finishes.",
     ),
     "progress.elapsed": ("{label} ({seconds} ثانیه)", "{label} ({seconds} s)"),
-    "log.generate": ("درخواست تولید به {host}", "Generation request to {host}"),
+    "log.generate": ("درخواست مدل به {host}", "Model request to {host}"),
     "log.generate_result": (
-        "نتیجهٔ تولید: وضعیت={status} انتقال={transport}",
-        "Generation result: status={status} transport={transport}",
+        "نتیجهٔ درخواست مدل: وضعیت={status} انتقال={transport}",
+        "Model request result: status={status} transport={transport}",
     ),
     "log.test": ("آزمایش اتصال به {host}", "Connection test to {host}"),
     "log.test_result": (
@@ -768,8 +905,8 @@ _TEXT: dict[str, tuple[str, str]] = {
         "Opening the tool failed: {name}",
     ),
     "system.code": (
-        "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Return exactly one python fenced block, then a short explanation in Persian. Do not suggest deleting files.",
-        "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Return exactly one python fenced block, then a short explanation in English. Do not suggest deleting files.",
+        "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Use iface.activeLayer() for the current vector layer. Do not call mapLayersByName with a guessed, short, or partial name. If you must look up a layer, use the exact Layer name from the message context and stop with a clear message when the list is empty. Never index [0] on a possibly empty list. Return exactly one python fenced block, then a short explanation in Persian. Do not suggest deleting files.",
+        "You write PyQGIS for the QGIS Python console. The code may use iface and qgis.core. Use iface.activeLayer() for the current vector layer. Do not call mapLayersByName with a guessed, short, or partial name. If you must look up a layer, use the exact Layer name from the message context and stop with a clear message when the list is empty. Never index [0] on a possibly empty list. Return exactly one python fenced block, then a short explanation in English. Do not suggest deleting files.",
     ),
     "system.expression": (
         "You write one provider-compatible layer filter (subset string), usually simple field comparisons such as \"pop\" > 1000. Do not use Field Calculator geometry helpers: no $geometry, $area, area(), length(), transform(), layer_property, or @layer. Return the filter in one text fenced block, then a short explanation in Persian. Do not return Python.",

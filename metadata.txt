@@ -7,11 +7,11 @@ name=Geo Assistant
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 description=Persian and English dock with a model connection for code, expressions, and Processing
-version=0.10.4
+version=0.10.5
 author=program4dev
 email=seyedmojtaba.abbasi@gmail.com
 
-about=Persian/English QGIS dock (3.40-4.x) with OpenAI-compatible connections for Code, Expression, and Processing. Requires a vector layer before Generate, locks other tabs while busy, blocks Field Calculator expressions on Apply filter, shared apply-to-all connection, prompt drafts, and Help. Generate replies, run reviewed PyQGIS after confirmation, filter layers, or open official Processing tools. The code scan is not a sandbox.
+about=Persian/English QGIS dock (3.40-4.x) with OpenAI-compatible connections for Code, Expression, and Processing. Requires a vector layer before Generate, locks other tabs while busy, blocks Field Calculator expressions on Apply filter, shared apply-to-all connection, prompt drafts, Help, History, Refine, and optional run-result charts. Generate replies, run reviewed PyQGIS after confirmation, filter layers, or open official Processing tools. The code scan is not a sandbox.
 
 tracker=https://github.com/Mojtaba-App/geo_assistant/issues
 repository=https://github.com/Mojtaba-App/geo_assistant
@@ -22,12 +22,12 @@ repository=https://github.com/Mojtaba-App/geo_assistant
 hasProcessingProvider=no
 # Keep only the latest few entries here so Plugin Manager stays readable.
 # Full history: docs/CHANGELOG.md
-changelog=0.10.4
+changelog=0.10.5
+    Version tag, Generate/Run step bar, layer list on every work tab, action History, Refine, optional run-result charts with units, and Save blocked until the connection is complete.
+    0.10.4
     Clearer light-theme status colors; run-result Copy/TXT/HTML/CSV/Excel/PDF export; richer tables; require a vector layer before Generate; lock other tabs while busy; block Field Calculator filters.
     0.10.3
     Clearer first-run guidance, apply connection to all tabs, prompt drafts, sample templates that replace text, primary Generate button, smaller correct language flags, lighter icon, Processing catalog cache.
-    0.10.2
-    Author display name set to program4dev.
 
 # Tags are comma separated with spaces allowed
 tags=ai, assistant, pyqgis, expression, processing, llm, persian

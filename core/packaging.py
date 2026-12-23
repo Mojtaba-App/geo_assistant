@@ -73,6 +73,35 @@ _FORBIDDEN_IMPORT = re.compile(
     r"(?m)^\s*(?:from|import)\s+(PyQt5|PyQt6|PySide2|PySide6)\b"
 )
 _METADATA_FIELD = re.compile(r"(?m)^(?P<key>[A-Za-z0-9_]+)=(?P<value>.+)$")
+_PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+_CACHED_VERSION: str | None = None
+
+
+def metadata_fields(root: Path | None = None) -> dict[str, str]:
+    """Parse ``key=value`` rows from ``metadata.txt`` (Plugin Manager source)."""
+    path = (root or _PLUGIN_ROOT) / "metadata.txt"
+    text = path.read_text(encoding="utf-8")
+    return {
+        match.group("key"): match.group("value").strip()
+        for match in _METADATA_FIELD.finditer(text)
+    }
+
+
+def plugin_version(root: Path | None = None) -> str:
+    """Return the installed plugin version from ``metadata.txt``.
+
+    Cached for the default plugin root so the dock and Help stay in sync
+    with Plugin Manager without re-reading the file on every retranslate.
+    """
+    global _CACHED_VERSION
+    if root is None and _CACHED_VERSION is not None:
+        return _CACHED_VERSION
+    version = metadata_fields(root).get("version", "").strip()
+    if not version:
+        raise ValueError("metadata.txt has no version")
+    if root is None:
+        _CACHED_VERSION = version
+    return version
 
 
 def iter_plugin_files(root: Path) -> list[Path]:
@@ -104,10 +133,7 @@ def release_problems(root: Path) -> list[str]:
     metadata = root / "metadata.txt"
     if metadata.is_file():
         text = metadata.read_text(encoding="utf-8")
-        fields = {
-            match.group("key"): match.group("value").strip()
-            for match in _METADATA_FIELD.finditer(text)
-        }
+        fields = metadata_fields(root)
         if fields.get("homepage") != "https://github.com/Mojtaba-App/geo_assistant":
             problems.append("metadata homepage is not the GitHub project URL")
         if fields.get("tracker") != "https://github.com/Mojtaba-App/geo_assistant/issues":

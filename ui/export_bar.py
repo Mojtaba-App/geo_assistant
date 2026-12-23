@@ -8,7 +8,7 @@ from qgis.PyQt.QtCore import Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QFileDialog,
-    QHBoxLayout,
+    QGridLayout,
     QPushButton,
     QSizePolicy,
     QWidget,
@@ -37,9 +37,10 @@ class ExportBar(QWidget):
         super().__init__(parent)
         self._payload = ""
         self._buttons: dict[str, QPushButton] = {}
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(4)
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(4)
+        grid.setVerticalSpacing(4)
 
         self.copy_button = QPushButton("Copy")
         self.copy_button.setObjectName("export_copy")
@@ -50,7 +51,7 @@ class ExportBar(QWidget):
         )
         style_button(self.copy_button, "copy")
         self.copy_button.clicked.connect(self._copy)
-        row.addWidget(self.copy_button)
+        buttons: list[QPushButton] = [self.copy_button]
 
         for fmt in export_formats():
             button = QPushButton(text(f"export.{fmt}"))
@@ -61,8 +62,9 @@ class ExportBar(QWidget):
             style_button(button, "copy")
             button.clicked.connect(lambda _checked=False, kind=fmt: self._export(kind))
             self._buttons[fmt] = button
-            row.addWidget(button)
-        row.addStretch(1)
+            buttons.append(button)
+        for index, button in enumerate(buttons):
+            grid.addWidget(button, index // 3, index % 3)
         self.set_payload("")
         self.retranslate()
 

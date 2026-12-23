@@ -17,6 +17,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from ..core.connection_ready import connection_setup_error
 from ..core.connection_test import ConnectionTester
 from ..core.i18n import is_rtl, text
 from ..core.notices import persian_digits
@@ -195,6 +196,8 @@ class ConnectionBox(QGroupBox):
         draft = self._validated_draft()
         if draft is None:
             return
+        if not self._require_complete(draft):
+            return
         warning = save_profile(draft, self)
         if warning == "key.not_saved":
             self._show_key(warning, "alert")
@@ -210,6 +213,8 @@ class ConnectionBox(QGroupBox):
         """Save this form onto all three work tabs."""
         draft = self._validated_draft()
         if draft is None:
+            return
+        if not self._require_complete(draft, apply_all=True):
             return
         warning = save_profile_to_all(draft, self)
         if warning == "key.not_saved":
@@ -261,6 +266,21 @@ class ConnectionBox(QGroupBox):
         return ProfileDraft(
             self.profile_id, url, model, self.api_key.text().strip()
         )
+
+    def _require_complete(self, draft: ProfileDraft, *, apply_all: bool = False) -> bool:
+        """Block save/apply until URL, model, and key (if needed) are set."""
+        problem = connection_setup_error(draft.base_url, draft.model, draft.api_key)
+        if not problem:
+            return True
+        self._set_collapsed(False)
+        if problem.startswith("connection.") or problem in {"url.empty", "chat.no_model"}:
+            key = problem
+            if apply_all and problem == "connection.need_all":
+                key = "connection.need_all_apply"
+            self._show_key(key, "alert")
+        else:
+            self._show_revalidate(problem)
+        return False
 
     def toggle_test(self) -> None:
         """Start a test, or cancel the one that is already running."""

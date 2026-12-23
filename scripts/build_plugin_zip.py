@@ -9,7 +9,6 @@ Usage from the plugin root:
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 import time
 import zipfile
@@ -22,6 +21,7 @@ if str(ROOT.parent) not in sys.path:
 from geo_assistant.core.packaging import (
     PLUGIN_FOLDER_NAME,
     iter_plugin_files,
+    plugin_version,
     release_problems,
     zip_member_name,
 )
@@ -44,7 +44,7 @@ def main() -> int:
         for item in problems:
             print(f"  - {item}")
         return 1
-    version = _read_version(ROOT / "metadata.txt")
+    version = plugin_version(ROOT)
     args.out.mkdir(parents=True, exist_ok=True)
     target = args.out / f"{PLUGIN_FOLDER_NAME}-{version}.zip"
     files = iter_plugin_files(ROOT)
@@ -64,13 +64,6 @@ def _write_file(archive: zipfile.ZipFile, path: Path, arcname: str) -> None:
     modified = time.localtime(path.stat().st_mtime)
     info.date_time = modified[:6]
     archive.writestr(info, path.read_bytes())
-
-
-def _read_version(metadata: Path) -> str:
-    match = re.search(r"(?m)^version=(.+)$", metadata.read_text(encoding="utf-8"))
-    if not match:
-        return "0.0"
-    return match.group(1).strip()
 
 
 if __name__ == "__main__":

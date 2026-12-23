@@ -18,10 +18,13 @@ if str(PARENT) not in sys.path:
 
 
 def main() -> int:
+    from geo_assistant.core.i18n import set_language, text
     from geo_assistant.core.limits import MAX_COMPLETION_TOKENS
     from geo_assistant.core.packaging import release_problems
     from geo_assistant.geo_assistant_dockwidget import GeoAssistantDockWidget
+    from geo_assistant.ui.prompt_edit import PromptEdit, hint_alignment
     from qgis.core import Qgis  # noqa: F401
+    from qgis.PyQt.QtCore import Qt
     from qgis.PyQt.QtWidgets import QApplication
 
     from geo_assistant import classFactory
@@ -34,6 +37,15 @@ def main() -> int:
     app = QApplication.instance() or QApplication([])
     dock = GeoAssistantDockWidget(None)
     assert dock.windowTitle()
+    set_language("fa")
+    hint = PromptEdit(text("dialog.refine.hint"))
+    assert hint._hint
+    assert "مثلاً" in hint._hint
+    assert hint_alignment() == Qt.AlignmentFlag.AlignRight
+    hint.close()
+    set_language("en")
+    assert hint_alignment() == Qt.AlignmentFlag.AlignLeft
+    set_language("fa")
     dock.close()
     # classFactory needs a real iface; only prove the import path works.
     assert callable(classFactory)

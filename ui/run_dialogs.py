@@ -22,6 +22,7 @@ from .bidi import (
     set_rtl_label,
     ui_layout_direction,
 )
+from .chart_bar import ChartBar
 from .export_bar import ExportBar
 from .typeface import apply_plugin_font, report_font, report_font_css
 
@@ -59,8 +60,8 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     dialog = QDialog(parent)
     dialog.setWindowTitle(text("dialog.result.title"))
     dialog.setLayoutDirection(ui_layout_direction())
-    dialog.resize(640, 480)
-    dialog.setMinimumSize(460, 320)
+    dialog.resize(720, 520)
+    dialog.setMinimumSize(620, 360)
     apply_plugin_font(dialog)
 
     layout = QVBoxLayout(dialog)
@@ -104,14 +105,18 @@ def show_run_report(parent: QWidget | None, ok: bool, report: str) -> None:
     note.setWordWrap(True)
     layout.addWidget(note)
 
+    def on_action(key: str, action_tone: str) -> None:
+        action_color = apply_status_color(note, action_tone)
+        set_message_label(note, text(key), top=True, color=action_color)
+
+    charts = ChartBar()
+    charts.set_payload(report)
+    charts.reported.connect(on_action)
+    layout.addWidget(charts)
+
     export = ExportBar()
     export.set_payload(report)
-
-    def on_export(key: str, export_tone: str) -> None:
-        export_color = apply_status_color(note, export_tone)
-        set_message_label(note, text(key), top=True, color=export_color)
-
-    export.reported.connect(on_export)
+    export.reported.connect(on_action)
     layout.addWidget(export)
 
     buttons = QHBoxLayout()

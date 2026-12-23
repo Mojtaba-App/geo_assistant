@@ -9,6 +9,7 @@ from ..core.help_guide import help_html
 from ..core.i18n import is_rtl, text
 from .bidi import ui_layout_direction
 from .typeface import apply_plugin_font, font_css, heading_font
+from .version_label import VersionLabel
 
 
 class HelpPanel(QWidget):
@@ -48,6 +49,9 @@ class HelpPanel(QWidget):
         scroll.setWidget(self._body)
         layout.addWidget(scroll, 1)
 
+        self._version = VersionLabel(kind="caption")
+        layout.addWidget(self._version, 0, Qt.AlignmentFlag.AlignLeading)
+
         apply_plugin_font(self)
         self.retranslate()
 
@@ -64,3 +68,4 @@ class HelpPanel(QWidget):
         css = font_css()
         self._body.setText(help_html(font_css=css))
         self._body.setStyleSheet(f"QLabel {{ {css} padding: 4px 2px; }}")
+        self._version.retranslate()

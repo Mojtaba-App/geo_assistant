@@ -17,6 +17,8 @@ _ICONS = {
     "filter": QStyle.StandardPixmap.SP_DialogApplyButton,
     "toolbox": QStyle.StandardPixmap.SP_DirIcon,
     "apply_all": QStyle.StandardPixmap.SP_ArrowForward,
+    "history": QStyle.StandardPixmap.SP_FileDialogListView,
+    "refine": QStyle.StandardPixmap.SP_DialogResetButton,
 }
 _LIGHT = {
     "test": "#0d47a1",
@@ -29,6 +31,8 @@ _LIGHT = {
     "filter": "#00695c",
     "toolbox": "#01579b",
     "apply_all": "#283593",
+    "history": "#455a64",
+    "refine": "#006064",
 }
 _DARK = {
     "test": "#90caf9",
@@ -41,6 +45,8 @@ _DARK = {
     "filter": "#80cbc4",
     "toolbox": "#81d4fa",
     "apply_all": "#9fa8da",
+    "history": "#cfd8dc",
+    "refine": "#80deea",
 }
 _PRIMARY_ROLES = frozenset({"generate"})
 

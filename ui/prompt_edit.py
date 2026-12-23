@@ -7,6 +7,11 @@ from qgis.PyQt.QtWidgets import QPlainTextEdit, QWidget
 from ..core.i18n import is_rtl
 
 
+def hint_alignment() -> Qt.AlignmentFlag:
+    """Persian hints sit on the right; English hints sit on the left."""
+    return Qt.AlignmentFlag.AlignRight if is_rtl() else Qt.AlignmentFlag.AlignLeft
+
+
 class PromptEdit(QPlainTextEdit):
     """Editor that paints its placeholder on the side of the active language."""
 
@@ -30,7 +35,6 @@ class PromptEdit(QPlainTextEdit):
         area = (
             self.viewport().rect().adjusted(margin + 2, margin, -(margin + 2), -margin)
         )
-        side = Qt.AlignmentFlag.AlignRight if is_rtl() else Qt.AlignmentFlag.AlignLeft
-        flags = side | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
+        flags = hint_alignment() | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
         painter.drawText(area, int(flags), self._hint)
         painter.end()

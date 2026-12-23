@@ -12,6 +12,7 @@ _EPHEMERAL_PLAIN_KEYS = frozenset(
         "status.sample_applied",
         "status.busy_locked",
         "status.generate_canceled",
+        "status.refine_canceled",
         "status.open_canceled",
         "status.run_canceled",
         "connection.canceled",

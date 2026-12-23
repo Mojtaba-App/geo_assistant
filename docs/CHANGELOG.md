@@ -3,6 +3,17 @@
 Full release history. Plugin Manager shows only the short `changelog` in `metadata.txt`
 (keep that field to the latest few versions).
 
+## 0.10.5
+
+- Plugin version is shown beside the language buttons and in Help (`metadata.txt`).
+- Centered two-step bar: 1 Generate, 2 Run / Apply filter / Open tool, with readable done-state colors.
+- Code, Expression, and Processing each choose a vector layer from that tab’s list before Generate or Refine.
+- History restores up to 12 earlier prompt/output actions per tab; the API key is never stored.
+- Refine revises the current output from a short instruction and does not run, filter, or open a tool. An empty Refine dialog stays open with a bilingual message.
+- Save and Apply to all tabs require URL and model, plus an API key except on localhost.
+- Run-result dialog can show optional bar/pie charts for numeric tables, with unit abbreviations (`ha`, `m²`, `n`, `%`) and a short legend. Chart buttons are icons.
+- Help, README, and bilingual status messages cover the new workflow.
+
 ## 0.10.4
 
 - Apply filter rejects Field Calculator / geometry expressions (`$geometry`, `area()`, `transform()`, …) before they hit OGR, with a clear bilingual message.
